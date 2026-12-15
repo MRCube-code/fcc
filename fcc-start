@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Restart the gateway with the current code, wait until it answers, then run Claude Code.
+# Usage: ./fcc-start [claude arguments]   (stops the gateway again when Claude exits)
+set -u
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+
+# Keys and plugin tokens (secrets.env) and model choices (models.env), both written by the
+# local pages /fcc/secrets and /fcc, and kept out of the project.
+# FCC_MANAGED_ENV lists the names they set, so the restart button can drop a removed one.
+FCC_MANAGED_ENV=""
+for file in "$HOME/.config/fcc/secrets.env" "$HOME/.config/fcc/models.env"; do
+    if [ -f "$file" ]; then
+        set -a
+        . "$file"
+        set +a
+        names=$(grep -o '^[A-Za-z_][A-Za-z0-9_]*=' "$file" | tr -d '=' | paste -sd, -)
+        [ -n "$names" ] && FCC_MANAGED_ENV="${FCC_MANAGED_ENV:+$FCC_MANAGED_ENV,}$names"
+    fi
+done
+export FCC_MANAGED_ENV
+
+pkill -f "uvicorn server:app" 2>/dev/null
+sleep 1
+
+uv run uvicorn server:app --host 127.0.0.1 --port 8082 >server-now.log 2>&1 &
+SERVER_PID=$!
+trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
+
+for _ in $(seq 1 40); do
+    if curl -fs http://127.0.0.1:8082/health >/dev/null 2>&1; then
+        break
+    fi
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+        echo "Gateway failed to start. Last log lines:" >&2
+        tail -n 20 server-now.log >&2
+        exit 1
+    fi
+    sleep 0.5
+done
+
+if ! curl -fs http://127.0.0.1:8082/health >/dev/null 2>&1; then
+    echo "Gateway did not answer in 20s. Last log lines:" >&2
+    tail -n 20 server-now.log >&2
+    exit 1
+fi
+
+# Permission level: `fcc --mode auto` sets it; otherwise "dangerous" drops back to "normal".
+if [ "${1:-}" = "--mode" ] && [ -n "${2:-}" ] && [ -f .claude/mode.py ]; then
+    if [ "$2" = "dangerous" ]; then
+        python3 .claude/mode.py dangerous yes
+    else
+        python3 .claude/mode.py "$2"
+    fi
+    shift 2
+elif [ -f .claude/mode.py ]; then
+    python3 .claude/mode.py reset-danger
+fi
+
+# `fcc --fast` (after or without --mode): no thinking request, no background telemetry.
+# Opt-in and per run; the speed gain depends on the model and has not been measured.
+if [ "${1:-}" = "--fast" ]; then
+    export CLAUDE_CODE_DISABLE_THINKING=1 MAX_THINKING_TOKENS=0
+    export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+    shift
+fi
+
+claude "$@"

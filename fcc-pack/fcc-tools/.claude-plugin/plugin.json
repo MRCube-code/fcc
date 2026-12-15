@@ -1,0 +1,9 @@
+{
+  "name": "fcc-tools",
+  "version": "0.2.0",
+  "description": "Free Claude Code toolkit: model tiers, quota, safe new projects, Termux notes, phone helpers, parallel agents",
+  "author": {
+    "name": "Triobot"
+  },
+  "license": "MIT"
+}

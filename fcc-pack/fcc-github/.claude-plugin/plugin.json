@@ -1,0 +1,29 @@
+{
+  "name": "fcc-github",
+  "displayName": "GitHub (read-only)",
+  "version": "0.1.0",
+  "description": "Read-only GitHub access (repos, issues, pull requests) with a token field in the plugin settings",
+  "author": { "name": "Triobot" },
+  "license": "MIT",
+  "network": { "hosts": ["api.githubcopilot.com"] },
+  "userConfig": {
+    "github_token": {
+      "type": "string",
+      "title": "GitHub token",
+      "description": "Create it at github.com/settings/personal-access-tokens/new: fine-grained, your repos only, read-only for Metadata, Contents, Issues and Pull requests. Paste it here. It is stored in secure storage, never in a file.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${user_config.github_token}",
+        "X-MCP-Readonly": "true",
+        "X-MCP-Toolsets": "repos,issues,pull_requests"
+      }
+    }
+  }
+}

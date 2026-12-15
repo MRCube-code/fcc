@@ -1,0 +1,33 @@
+{
+  "name": "fcc-browser",
+  "displayName": "Browser (headless)",
+  "version": "0.1.0",
+  "description": "Lets the model open web pages in a headless Chromium (Playwright MCP). The gateway's own pages are blocked.",
+  "author": { "name": "Triobot" },
+  "license": "MIT",
+  "userConfig": {
+    "chromium_path": {
+      "type": "string",
+      "title": "Chromium path",
+      "description": "Full path of a Chromium or Chrome binary on this device, for example /usr/bin/chromium. Install one first (Debian: apt install chromium). Not a secret.",
+      "sensitive": false,
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "browser": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless",
+        "--isolated",
+        "--no-sandbox",
+        "--executable-path",
+        "${user_config.chromium_path}",
+        "--blocked-origins",
+        "http://127.0.0.1:8082;http://localhost:8082"
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+usage.json
+server-now.log
+.claude/settings.local.json
+.claude/fcc-mode.json
+.claude/*.pre-mode
+.claude/*.pre-allow
+
+# Secrets: never commit keys
+.env
+.env.*
+!.env.example
+secrets.env
+models.env
+*.pem
+
+# Local artifacts
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+server.log
+.fcc-shots/
+.claude/fcc-verify
+.claude/.fcc-verify-*

@@ -1,0 +1,26 @@
+{
+  "name": "fcc-local",
+  "owner": {
+    "name": "Triobot"
+  },
+  "plugins": [
+    {
+      "name": "fcc-tools",
+      "source": "./fcc-tools",
+      "description": "Free Claude Code toolkit: model tiers, quota, safe new projects, Termux notes, phone helpers, parallel agents"
+    },
+    {
+      "name": "fcc-github",
+      "source": "./fcc-github",
+      "description": "Read-only GitHub MCP with a token field in the plugin settings"
+    },
+    {
+      "name": "fcc-browser",
+      "source": "./fcc-browser",
+      "description": "Headless browser (Playwright MCP) with a Chromium path field in the plugin settings"
+    }
+  ],
+  "metadata": {
+    "description": "Local toolkit for the free-claude-code gateway"
+  }
+}
