@@ -62,6 +62,16 @@ A lightweight proxy that routes Claude Code's Anthropic API calls to **NVIDIA NI
 
 No git? Open <https://github.com/MRCube-code/fcc>, press **Code → Download ZIP**, unzip it, then continue below. The repository never contains API keys: put yours in `.env` (ignored by git).
 
+### Install in one command
+
+```bash
+git clone https://github.com/MRCube-code/fcc.git
+cd fcc
+./install.sh
+```
+
+`install.sh` runs `uv sync`, creates `.env` if it is missing, installs a `fcc` command in `~/.local/bin` and installs the `fcc-tools` plugin. It needs no sudo and is safe to run again. Then open a new shell, go to any project folder and type `fcc`: it starts the gateway on `127.0.0.1:8082` and the local pages (`/fcc`, `/fcc/secrets`, `/fcc/models`, `/fcc/health`), points Claude Code at it and opens Claude Code in your folder. The gateway stops when you leave Claude Code. Add keys on the first start at `http://127.0.0.1:8082/fcc/secrets`. `fcc --mode auto` and `fcc --fast` are described below.
+
 ### Clone & Configure
 
 ```bash

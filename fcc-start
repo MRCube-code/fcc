@@ -2,7 +2,15 @@
 # Restart the gateway with the current code, wait until it answers, then run Claude Code.
 # Usage: ./fcc-start [claude arguments]   (stops the gateway again when Claude exits)
 set -u
+START_DIR=$PWD
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
+
+for tool in uv claude curl; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "'$tool' is not installed or not on PATH. Run ./install.sh for help." >&2
+        exit 1
+    fi
+done
 
 # Keys and plugin tokens (secrets.env) and model choices (models.env), both written by the
 # local pages /fcc/secrets and /fcc, and kept out of the project.
@@ -43,6 +51,20 @@ if ! curl -fs http://127.0.0.1:8082/health >/dev/null 2>&1; then
     tail -n 20 server-now.log >&2
     exit 1
 fi
+
+# Point Claude Code at the gateway (settings already in the environment win) and say where
+# the local pages are. Claude then runs in the folder you typed `fcc` in.
+export ANTHROPIC_BASE_URL="${ANTHROPIC_BASE_URL:-http://127.0.0.1:8082}"
+if [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
+    token="${PROXY_AUTH_TOKEN:-}"
+    if [ -z "$token" ] && [ -f .env ]; then
+        token=$(sed -n 's/^PROXY_AUTH_TOKEN=//p' .env | tail -n 1 | tr -d "\"' ")
+    fi
+    export ANTHROPIC_AUTH_TOKEN="${token:-freecc}"
+    unset token
+fi
+echo "Gateway ready. Pages: http://127.0.0.1:8082/fcc  (keys: /fcc/secrets)"
+cd "$START_DIR" || exit 1
 
 # Permission level: `fcc --mode auto` sets it; otherwise "dangerous" drops back to "normal".
 if [ "${1:-}" = "--mode" ] && [ -n "${2:-}" ] && [ -f .claude/mode.py ]; then
