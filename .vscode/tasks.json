@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "FCC: gateway (starts when the folder opens)",
+      "type": "shell",
+      "command": "./fcc-start --gateway",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true },
+      "runOptions": { "runOn": "folderOpen" }
+    },
+    {
+      "label": "FCC: restart gateway",
+      "type": "shell",
+      "command": "./fcc-start --restart --gateway",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "FCC: Claude Code in the terminal",
+      "type": "shell",
+      "command": "./fcc-start",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
+    },
+    {
+      "label": "FCC: checks (format, lint, types, tests)",
+      "type": "shell",
+      "command": "uv run ruff format --check && uv run ruff check && uv run ty check && uv run pytest",
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": { "reveal": "always", "panel": "shared" }
+    }
+  ]
+}

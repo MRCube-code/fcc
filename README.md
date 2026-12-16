@@ -249,21 +249,22 @@ When `PROXY_AUTH_TOKEN` is set, every API call must send it (`Authorization: Bea
 <details>
 <summary><b>VSCode Extension Setup</b></summary>
 
-1. Start the proxy server (same as above).
-2. Open Settings (`Ctrl + ,`) and search for `claude-code.environmentVariables`.
-3. Click **Edit in settings.json** and add:
+Opening this folder in VS Code already does the setup: the `.vscode/` files start the gateway when the folder opens (VS Code asks once to allow automatic tasks), set the Claude Code extension's environment, and turn on `claudeCode.disableLoginPrompt` so a free account is not asked to sign in to Anthropic. `claudeCode.useTerminal` is on, so the Claude icon opens the CLI in the integrated terminal (it needs the `claude` CLI installed). In any other folder add the same settings yourself:
+
+1. Start the proxy (`fcc --gateway`, or just `fcc`).
+2. Open Settings (`Ctrl + ,`), search for `claudeCode.environmentVariables`, click **Edit in settings.json** and add:
 
 ```json
-"claude-code.environmentVariables": [
-  { "name": "ANTHROPIC_BASE_URL", "value": "http://localhost:8082" },
+"claudeCode.environmentVariables": [
+  { "name": "ANTHROPIC_BASE_URL", "value": "http://127.0.0.1:8082" },
   { "name": "ANTHROPIC_AUTH_TOKEN", "value": "freecc" }
-]
+],
+"claudeCode.disableLoginPrompt": true
 ```
 
-4. Reload extensions.
-5. **If you see the login screen** ("How do you want to log in?"): Click **Anthropic Console**, then authorize. The extension will start working. You may be redirected to buy credits in the browser; ignore it, the extension already works.
+Older extension versions used the name `claude-code.environmentVariables`; the current documentation uses `claudeCode.`. Environment variables can also go in the `env` block of `~/.claude/settings.json`, which the extension and the CLI share.
 
-To switch back to Anthropic models, comment out the added block and reload extensions.
+Several terminals are fine: `fcc` reuses a gateway that is already running (and leaves it running when it did not start it). `fcc --restart` replaces it, `fcc --gateway` starts only the gateway. Tasks in the Command Palette (*Tasks: Run Task*): gateway, restart gateway, Claude Code in the terminal, and the four checks. In Termux itself run `proot-distro login debian` first; everything here runs inside Debian.
 
 </details>
 

@@ -1,0 +1,38 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
+    "ANTHROPIC_AUTH_TOKEN": "freecc",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "128000",
+    "MAX_THINKING_TOKENS": "0"
+  },
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.pre-free-models.bak)",
+      "Read(~/.ssh/**)",
+      "Read(./.env.pre-tiers)",
+      "Read(~/.fcc/**)",
+      "Read(~/.config/fcc/**)",
+      "WebSearch",
+      "Bash(cat *.env*)",
+      "Bash(grep * .env*)",
+      "Bash(cat ~/.config/fcc/*)",
+      "Bash(cat ~/.ssh/*)",
+      "Edit(./.env)",
+      "Write(./.env)",
+      "Edit(./.claude/settings*.json)",
+      "Write(./.claude/settings*.json)",
+      "Edit(./.claude/fcc-mode.json)",
+      "Write(./.claude/fcc-mode.json)",
+      "Edit(./.claude/mode.py)",
+      "Write(./.claude/mode.py)"
+    ]
+  },
+  "alwaysThinkingEnabled": false,
+  "statusLine": {
+    "type": "command",
+    "command": "python3 .claude/statusline.py"
+  }
+}

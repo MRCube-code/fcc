@@ -6,6 +6,13 @@ set -eu
 REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 cd "$REPO"
 
+# Termux itself (not the Debian inside it) cannot run this: no Python 3.14 wheels there.
+if [ -n "${TERMUX_VERSION:-}" ] && [ ! -f "${FCC_DEBIAN_FILE:-/etc/debian_version}" ]; then
+    echo "This looks like Termux itself. Enter Debian first, then run this again:" >&2
+    echo "    proot-distro login debian" >&2
+    exit 1
+fi
+
 missing=""
 for tool in uv claude curl git; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
@@ -64,3 +71,4 @@ fi
 
 echo
 echo "Done. Open a new shell (or run: source ~/.bashrc), go to any project folder and type: fcc"
+echo "VS Code: open this folder in VS Code; the gateway starts by itself (allow automatic tasks once)."

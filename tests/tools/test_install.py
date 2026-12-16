@@ -14,8 +14,15 @@ pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash
 UV = """#!/bin/sh
 echo "uv $*" >> "$FAKE_LOG"
 case "$1" in
-  run) exec sleep 30 ;;
+  run) touch "$FAKE_UP"; exec sleep "${FAKE_SLEEP:-30}" ;;
 esac
+exit 0
+"""
+CURL = """#!/bin/sh
+[ -f "$FAKE_UP" ]
+"""
+PKILL = """#!/bin/sh
+echo "pkill $*" >> "$FAKE_LOG"
 exit 0
 """
 CLAUDE = """#!/bin/sh
@@ -27,6 +34,7 @@ if [ "$1" = "plugin" ]; then exit 0; fi
   echo "token=$ANTHROPIC_AUTH_TOKEN"
   echo "args=$*"
   echo "nothinking=${CLAUDE_CODE_DISABLE_THINKING:-}"
+  echo "apikey=${ANTHROPIC_API_KEY:-}"
 } > "$FAKE_SEEN"
 """
 
@@ -48,8 +56,8 @@ def world(tmp_path):
     bin_dir.mkdir()
     _script(bin_dir / "uv", UV)
     _script(bin_dir / "claude", CLAUDE)
-    _script(bin_dir / "curl", "#!/bin/sh\nexit 0\n")
-    _script(bin_dir / "pkill", "#!/bin/sh\nexit 0\n")
+    _script(bin_dir / "curl", CURL)
+    _script(bin_dir / "pkill", PKILL)
     home = tmp_path / "home"
     home.mkdir()
     project = tmp_path / "myproject"
@@ -60,6 +68,8 @@ def world(tmp_path):
         "HOME": str(home),
         "FAKE_LOG": str(tmp_path / "log.txt"),
         "FAKE_SEEN": str(tmp_path / "seen.txt"),
+        "FAKE_UP": str(tmp_path / "gateway-up"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
     for name in (
         "ANTHROPIC_BASE_URL",
@@ -104,14 +114,17 @@ def test_token_comes_from_the_dotenv_and_is_never_printed(world):
     assert "s3cret-value" not in done.stdout + done.stderr
 
 
-def test_existing_environment_wins(world):
+def test_gateway_url_is_forced_and_your_token_is_kept(world):
     repo, project, _, env, tmp = world
     env["ANTHROPIC_AUTH_TOKEN"] = "mine:groq/llama"
-    env["ANTHROPIC_BASE_URL"] = "http://localhost:9999"
-    _run([str(repo / "fcc-start")], project, env)
+    env["ANTHROPIC_BASE_URL"] = "https://api.anthropic.com"
+    env["ANTHROPIC_API_KEY"] = "sk-ant-should-not-reach-the-gateway"
+    done = _run([str(repo / "fcc-start")], project, env)
     seen = _seen(tmp)
     assert seen["token"] == "mine:groq/llama"
-    assert seen["base"] == "http://localhost:9999"
+    assert seen["base"] == "http://127.0.0.1:8082"
+    assert seen["apikey"] == ""
+    assert "sk-ant" not in done.stdout + done.stderr
 
 
 def test_fast_flag_sets_the_speed_options(world):
@@ -180,3 +193,91 @@ def test_install_names_what_is_missing(world):
     done = _run(["/bin/bash", str(repo / "install.sh")], repo, env)
     assert done.returncode == 1
     assert "Missing: uv" in done.stderr
+
+
+def test_a_running_gateway_is_reused_not_replaced(world):
+    repo, project, _, env, tmp = world
+    (tmp / "gateway-up").write_text("")
+    done = _run([str(repo / "fcc-start")], project, env)
+    assert done.returncode == 0, done.stderr
+    assert "already running" in done.stdout
+    log = (tmp / "log.txt").read_text()
+    assert "uvicorn" not in log
+    assert "pkill" not in log
+    assert _seen(tmp)["cwd"] == str(project.resolve())
+
+
+def test_restart_replaces_a_running_gateway(world):
+    repo, project, _, env, tmp = world
+    (tmp / "gateway-up").write_text("")
+    done = _run([str(repo / "fcc-start"), "--restart"], project, env)
+    assert done.returncode == 0, done.stderr
+    log = (tmp / "log.txt").read_text()
+    assert "pkill -f uvicorn server:app" in log
+    assert "uvicorn server:app" in log
+
+
+def test_gateway_only_starts_the_gateway_and_never_claude(world):
+    repo, project, _, env, tmp = world
+    env["FAKE_SLEEP"] = "1"
+    done = _run([str(repo / "fcc-start"), "--gateway"], project, env)
+    assert done.returncode == 0, done.stderr
+    assert "Pages: http://127.0.0.1:8082/fcc" in done.stdout
+    assert not (tmp / "seen.txt").exists()
+    assert "uvicorn server:app" in (tmp / "log.txt").read_text()
+
+
+def test_gateway_only_does_not_need_claude_installed(world):
+    repo, project, _, env, _ = world
+    (Path(env["PATH"].split(":")[0]) / "claude").unlink()
+    (world[4] / "gateway-up").write_text("")
+    done = _run(["/bin/bash", str(repo / "fcc-start"), "--gateway"], project, env)
+    assert done.returncode == 0, done.stderr
+
+
+def test_the_gateway_pid_file_is_removed_when_it_stops(world):
+    repo, project, _, env, tmp = world
+    env["FAKE_SLEEP"] = "1"
+    _run([str(repo / "fcc-start"), "--gateway"], project, env)
+    assert not (tmp / "cache" / "fcc" / "gateway.pid").exists()
+
+
+def test_install_stops_in_termux_itself(world):
+    repo, _, _, env, _ = world
+    env["TERMUX_VERSION"] = "0.118"
+    env["FCC_DEBIAN_FILE"] = "/nonexistent/debian_version"
+    done = _run(["bash", str(repo / "install.sh")], repo, env)
+    assert done.returncode == 1
+    assert "proot-distro login debian" in done.stderr
+
+
+def test_install_runs_in_debian_inside_termux(world):
+    repo, _, _, env, _ = world
+    env["TERMUX_VERSION"] = "0.118"
+    marker = repo.parent / "debian_version"
+    marker.write_text("12\n")
+    env["FCC_DEBIAN_FILE"] = str(marker)
+    assert _run(["bash", str(repo / "install.sh")], repo, env).returncode == 0
+
+
+def test_vscode_files_are_valid_and_match_the_script():
+    import json
+
+    settings = json.loads((ROOT / ".vscode" / "settings.json").read_text())
+    names = {e["name"] for e in settings["claudeCode.environmentVariables"]}
+    assert names == {"ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN"}
+    assert settings["claudeCode.disableLoginPrompt"] is True
+    assert settings["terminal.integrated.env.linux"]["ANTHROPIC_BASE_URL"].endswith(
+        ":8082"
+    )
+    tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text())["tasks"]
+    first = tasks[0]
+    assert first["runOptions"] == {"runOn": "folderOpen"}
+    assert first["isBackground"] is True
+    start = (ROOT / "fcc-start").read_text()
+    for task in tasks:
+        command = task["command"]
+        if command.startswith("./fcc-start"):
+            for flag in command.split()[1:]:
+                assert f"{flag})" in start, flag
+    assert json.loads((ROOT / ".vscode" / "extensions.json").read_text())

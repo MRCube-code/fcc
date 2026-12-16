@@ -5,7 +5,21 @@ set -u
 START_DIR=$PWD
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 
-for tool in uv claude curl; do
+# Leading options: --restart (replace a running gateway), --gateway (start the gateway only,
+# for a VS Code task; stays in the foreground until the terminal closes).
+RESTART=0
+GATEWAY_ONLY=0
+while :; do
+    case "${1:-}" in
+        --restart) RESTART=1; shift ;;
+        --gateway) GATEWAY_ONLY=1; shift ;;
+        *) break ;;
+    esac
+done
+
+tools="uv curl"
+[ "$GATEWAY_ONLY" = 0 ] && tools="$tools claude"
+for tool in $tools; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "'$tool' is not installed or not on PATH. Run ./install.sh for help." >&2
         exit 1
@@ -27,34 +41,56 @@ for file in "$HOME/.config/fcc/secrets.env" "$HOME/.config/fcc/models.env"; do
 done
 export FCC_MANAGED_ENV
 
-pkill -f "uvicorn server:app" 2>/dev/null
-sleep 1
-
-uv run uvicorn server:app --host 127.0.0.1 --port 8082 >server-now.log 2>&1 &
-SERVER_PID=$!
-trap 'kill "$SERVER_PID" 2>/dev/null' EXIT
-
-for _ in $(seq 1 40); do
-    if curl -fs http://127.0.0.1:8082/health >/dev/null 2>&1; then
-        break
+PIDFILE="${XDG_CACHE_HOME:-$HOME/.cache}/fcc/gateway.pid"
+healthy() { curl -fs --max-time 3 http://127.0.0.1:8082/health >/dev/null 2>&1; }
+stop_gateway() {
+    if [ -f "$PIDFILE" ]; then
+        kill "$(cat "$PIDFILE")" 2>/dev/null
+        rm -f "$PIDFILE"
     fi
-    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-        echo "Gateway failed to start. Last log lines:" >&2
+    command -v pkill >/dev/null 2>&1 && pkill -f "uvicorn server:app" 2>/dev/null
+    sleep 1
+}
+
+STARTED=0
+if [ "$RESTART" = 0 ] && healthy; then
+    echo "Gateway already running on 127.0.0.1:8082; using it (fcc --restart replaces it)."
+else
+    stop_gateway
+    uv run uvicorn server:app --host 127.0.0.1 --port 8082 >server-now.log 2>&1 &
+    SERVER_PID=$!
+    STARTED=1
+    trap 'kill "$SERVER_PID" 2>/dev/null; rm -f "$PIDFILE"' EXIT
+    mkdir -p "$(dirname "$PIDFILE")" && echo "$SERVER_PID" >"$PIDFILE"
+    for _ in $(seq 1 60); do
+        healthy && break
+        if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+            echo "Gateway failed to start. Last log lines:" >&2
+            tail -n 20 server-now.log >&2
+            exit 1
+        fi
+        sleep 0.5
+    done
+    if ! healthy; then
+        echo "Gateway did not answer in 30s. Last log lines:" >&2
         tail -n 20 server-now.log >&2
         exit 1
     fi
-    sleep 0.5
-done
-
-if ! curl -fs http://127.0.0.1:8082/health >/dev/null 2>&1; then
-    echo "Gateway did not answer in 20s. Last log lines:" >&2
-    tail -n 20 server-now.log >&2
-    exit 1
 fi
 
-# Point Claude Code at the gateway (settings already in the environment win) and say where
-# the local pages are. Claude then runs in the folder you typed `fcc` in.
-export ANTHROPIC_BASE_URL="${ANTHROPIC_BASE_URL:-http://127.0.0.1:8082}"
+if [ "$GATEWAY_ONLY" = 1 ]; then
+    echo "Gateway ready. Pages: http://127.0.0.1:8082/fcc  (keys: /fcc/secrets)"
+    if [ "$STARTED" = 1 ]; then
+        wait "$SERVER_PID"
+    fi
+    exit 0
+fi
+
+# Point Claude Code at this gateway, whatever the shell had before, and never hand an
+# Anthropic key to it. A token you set yourself (e.g. freecc:groq/model to pin a model) is kept.
+# Claude then runs in the folder you typed `fcc` in.
+export ANTHROPIC_BASE_URL="http://127.0.0.1:8082"
+unset ANTHROPIC_API_KEY
 if [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
     token="${PROXY_AUTH_TOKEN:-}"
     if [ -z "$token" ] && [ -f .env ]; then
