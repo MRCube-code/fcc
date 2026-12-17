@@ -18,6 +18,21 @@ os.environ["LOG_FILE"] = os.devnull
 OK, WARN, FAIL = "✓", "!", "✗"
 
 
+def load_saved_settings() -> None:
+    """Load the keys and models saved by the browser pages, as `fcc` does.
+
+    `fcc` sources these files before starting the gateway; without this the
+    doctor would report keys saved on /fcc/secrets as missing.
+    """
+    from api.local_page import env_file_path, read_env_file
+
+    for variable, default in (
+        ("FCC_SECRETS_FILE", "~/.config/fcc/secrets.env"),
+        ("FCC_MODELS_FILE", "~/.config/fcc/models.env"),
+    ):
+        os.environ.update(read_env_file(env_file_path(variable, default)))
+
+
 def check_settings() -> tuple[list[tuple[str, str]], object | None]:
     from config.settings import get_settings
 
@@ -79,7 +94,7 @@ def check_proxy(settings) -> list[tuple[str, str]]:
         return [
             (
                 WARN,
-                f"proxy is not running: uv run uvicorn server:app --port {settings.port}",
+                f"proxy is not running: type fcc (or fcc --gateway) to start it on port {settings.port}",
             )
         ]
 
@@ -108,6 +123,7 @@ def check_security(settings) -> list[tuple[str, str]]:
 
 
 def main() -> int:
+    load_saved_settings()
     results, settings = check_settings()
     if settings is not None:
         results += asyncio.run(check_providers(settings))

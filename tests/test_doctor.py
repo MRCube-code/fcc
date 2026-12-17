@@ -63,3 +63,23 @@ async def test_missing_key_is_reported():
 )
 def test_security(overrides, expected):
     assert doctor.check_security(_settings(**overrides))[0][0] == expected
+
+
+def test_saved_keys_and_models_are_loaded_like_fcc_does(tmp_path, monkeypatch):
+    secrets = tmp_path / "secrets.env"
+    secrets.write_text("GROQ_API_KEY='gsk_test'\n", encoding="utf-8")
+    models = tmp_path / "models.env"
+    models.write_text("MODEL_SONNET='groq/llama'\n", encoding="utf-8")
+    monkeypatch.setenv("FCC_SECRETS_FILE", str(secrets))
+    monkeypatch.setenv("FCC_MODELS_FILE", str(models))
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("MODEL_SONNET", raising=False)
+
+    doctor.load_saved_settings()
+
+    import os
+
+    assert os.environ["GROQ_API_KEY"] == "gsk_test"
+    assert os.environ["MODEL_SONNET"] == "groq/llama"
+    monkeypatch.delenv("GROQ_API_KEY")
+    monkeypatch.delenv("MODEL_SONNET")

@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json&style=for-the-badge)](https://github.com/astral-sh/uv)
-[![Tested with Pytest](https://img.shields.io/badge/testing-Pytest-00c0ff.svg?style=for-the-badge)](https://github.com/Rishurajgautam24/free-claude-code/actions/workflows/tests.yml)
+[![Tested with Pytest](https://img.shields.io/badge/testing-Pytest-00c0ff.svg?style=for-the-badge)](https://github.com/MRCube-code/fcc/actions/workflows/tests.yml)
 [![Type checking: Ty](https://img.shields.io/badge/type%20checking-ty-ffcc00.svg?style=for-the-badge)](https://pypi.org/project/ty/)
 [![Code style: Ruff](https://img.shields.io/badge/code%20formatting-ruff-f5a623.svg?style=for-the-badge)](https://github.com/astral-sh/ruff)
 [![Logging: Loguru](https://img.shields.io/badge/logging-loguru-4ecdc4.svg?style=for-the-badge)](https://github.com/Delgan/loguru)
@@ -50,13 +50,9 @@ A lightweight proxy that routes Claude Code's Anthropic API calls to **NVIDIA NI
 
 ### Prerequisites
 
-1. Get an API key (or use LM Studio locally):
-   - **NVIDIA NIM**: [build.nvidia.com/settings/api-keys](https://build.nvidia.com/settings/api-keys)
-   - **OpenRouter**: [openrouter.ai/keys](https://openrouter.ai/keys)
-   - **LM Studio**: No API key needed. Run locally with [LM Studio](https://lmstudio.ai)
-2. Install [Claude Code](https://github.com/anthropics/claude-code)
-3. Install [uv](https://github.com/astral-sh/uv)
-4. Update uv if already installed: `uv self update`
+1. [Claude Code](https://github.com/anthropics/claude-code), [uv](https://github.com/astral-sh/uv), `git` and `curl`. `install.sh` checks for them and tells you what is missing.
+2. One free API key (no card needed), added later in the browser: [Groq](https://console.groq.com/keys), [OpenRouter](https://openrouter.ai/keys) or [Google AI Studio (Gemini)](https://aistudio.google.com/apikey). NVIDIA NIM and a local LM Studio or Ollama also work.
+3. On Android: run everything inside Debian (`proot-distro login debian`), not in plain Termux.
 
 ### Download
 
@@ -80,18 +76,14 @@ Then, in any project folder:
 
 Other pages: `/fcc` (models, test all models, restart), `/fcc/models`, `/fcc/health`. `fcc --mode auto` and `fcc --fast` are described below.
 
-### Clone & Configure
+### Choose models by hand (optional)
 
-```bash
-git clone https://github.com/MRCube-code/fcc.git
-cd fcc
-cp .env.example .env
-```
+You do not need this section: after you add a key on `/fcc/secrets` the gateway picks working models itself, and `/fcc/models` lets you change them in the browser. To set models yourself, edit `.env` in the repo (it is ignored by git; `install.sh` created it):
 
 Choose your provider and edit `.env`:
 
 <details>
-<summary><b>NVIDIA NIM</b> (40 req/min free, recommended)</summary>
+<summary><b>NVIDIA NIM</b> (free tier, 40 req/min)</summary>
 
 ```dotenv
 NVIDIA_NIM_API_KEY="nvapi-your-key-here"
@@ -189,21 +181,23 @@ MODEL_SONNET="nvidia_nim/z-ai/glm4.7,open_router/arcee-ai/trinity-large-preview:
 
 </details>
 
-### Run It
+### Manual run (advanced)
 
-**Terminal 1:** Start the proxy server:
-
-```bash
-uv run uvicorn server:app --port 8082
-```
-
-**Terminal 2:** Run Claude Code:
+Normally just type `fcc`. To run the pieces yourself:
 
 ```bash
-ANTHROPIC_AUTH_TOKEN="freecc" ANTHROPIC_BASE_URL="http://localhost:8082" claude
+fcc --gateway          # gateway only, keeps running; other terminals (and VS Code) reuse it
+fcc --restart          # stop the old gateway and start a fresh one
 ```
 
-That's it! Claude Code now uses your configured provider for free.
+Without the `fcc` command, in two terminals:
+
+```bash
+uv run uvicorn server:app --host 127.0.0.1 --port 8082      # terminal 1
+ANTHROPIC_AUTH_TOKEN="freecc" ANTHROPIC_BASE_URL="http://127.0.0.1:8082" claude   # terminal 2
+```
+
+If you set `PROXY_AUTH_TOKEN` in `.env`, use that value instead of `freecc` (`fcc` does this for you).
 
 **Something not working?** Run the doctor. It checks your `.env`, that every configured model's provider has a key, is reachable and really offers that model, that Claude Code is installed, that the proxy is running, and common security mistakes:
 
@@ -270,6 +264,8 @@ Opening this folder in VS Code already does the setup: the `.vscode/` files star
 "claudeCode.disableLoginPrompt": true
 ```
 
+If you set `PROXY_AUTH_TOKEN` in `.env`, put that value instead of `freecc` in both places, otherwise the gateway answers 401.
+
 Older extension versions used the name `claude-code.environmentVariables`; the current documentation uses `claudeCode.`. Environment variables can also go in the `env` block of `~/.claude/settings.json`, which the extension and the CLI share.
 
 Several terminals are fine: `fcc` reuses a gateway that is already running (and leaves it running when it did not start it). `fcc --restart` replaces it, `fcc --gateway` starts only the gateway. Tasks in the Command Palette (*Tasks: Run Task*): gateway, restart gateway, Claude Code in the terminal, and the four checks. In Termux itself run `proot-distro login debian` first; everything here runs inside Debian.
@@ -305,8 +301,8 @@ brew install fzf        # macOS/Linux
 **2. Add the alias to `~/.zshrc` or `~/.bashrc`:**
 
 ```bash
-# Use the absolute path to your cloned repo
-alias claude-pick="/absolute/path/to/free-claude-code/claude-pick"
+# Change the path if you cloned the repo somewhere else
+alias claude-pick="$HOME/fcc/claude-pick"
 ```
 
 Then reload your shell (`source ~/.zshrc` or `source ~/.bashrc`), start the proxy, and run:
@@ -739,7 +735,7 @@ class MyPlatform(MessagingPlatform):
 
 ## Contributing
 
-- Report bugs or suggest features via [Issues](https://github.com/Rishurajgautam24/free-claude-code/issues)
+- Report bugs or suggest features via [Issues](https://github.com/MRCube-code/fcc/issues)
 - Add new LLM providers (Groq, Together AI, etc.)
 - Add new messaging platforms (Slack, etc.)
 - Improve test coverage
