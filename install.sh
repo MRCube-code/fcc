@@ -70,5 +70,5 @@ else
 fi
 
 echo
-echo "Done. Open a new shell (or run: source ~/.bashrc), go to any project folder and type: fcc"
+echo "Done. Run:  exec bash   (so this terminal finds the new command), then type:  fcc"
 echo "VS Code: open this folder in VS Code; the gateway starts by itself (allow automatic tasks once)."

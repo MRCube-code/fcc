@@ -78,6 +78,8 @@ def world(tmp_path):
         "CLAUDE_CODE_DISABLE_THINKING",
     ):
         env.pop(name, None)
+    for name in [n for n in env if n.endswith("_API_KEY")]:
+        del env[name]
     return repo, project, home, env, tmp_path
 
 
@@ -281,3 +283,27 @@ def test_vscode_files_are_valid_and_match_the_script():
             for flag in command.split()[1:]:
                 assert f"{flag})" in start, flag
     assert json.loads((ROOT / ".vscode" / "extensions.json").read_text())
+
+
+def test_first_run_without_keys_says_what_to_do(world):
+    repo, project, _, env, _ = world
+    (repo / ".env").write_text("GROQ_API_KEY=\n# GEMINI_API_KEY=abcdefgh12345\n")
+    done = _run([str(repo / "fcc-start")], project, env)
+    assert "No API keys yet" in done.stdout
+    assert "http://127.0.0.1:8082/fcc/secrets" in done.stdout
+
+
+@pytest.mark.parametrize("where", ["dotenv", "secrets", "environment"])
+def test_no_hint_once_a_key_exists(world, where):
+    repo, project, home, env, _ = world
+    if where == "dotenv":
+        (repo / ".env").write_text("GROQ_API_KEY=gsk_abcdefgh12345678\n")
+    elif where == "secrets":
+        folder = home / ".config" / "fcc"
+        folder.mkdir(parents=True)
+        (folder / "secrets.env").write_text("GROQ_API_KEY='gsk_abcdefgh12345678'\n")
+    else:
+        env["GROQ_API_KEY"] = "gsk_abcdefgh12345678"
+    done = _run([str(repo / "fcc-start")], project, env)
+    assert "No API keys yet" not in done.stdout
+    assert "gsk_abcdefgh12345678" not in done.stdout + done.stderr

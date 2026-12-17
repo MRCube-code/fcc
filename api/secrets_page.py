@@ -30,6 +30,7 @@ from .local_page import (
     read_form,
     redirect,
     remove_env_value,
+    restart_form,
     save_env_value,
     use_token,
 )
@@ -126,9 +127,9 @@ def current_keys(
 
 
 _MESSAGES = {
-    "added": "Saved. Restart the gateway (close Claude and run fcc again) to use it.",
-    "replaced": "Saved. Restart the gateway (close Claude and run fcc again) to use it.",
-    "removed": "Removed from the secrets file. Restart the gateway to apply.",
+    "added": "Saved. Press Restart gateway below to use it.",
+    "replaced": "Saved. Press Restart gateway below to use it.",
+    "removed": "Removed from the secrets file. Press Restart gateway below to apply.",
     "bad_value": "That does not look like a key: use 8 or more letters, digits or . _ ~ + / = : @ -",
     "bad_token": "The page was too old. Try again.",
     "unknown": "Unknown setting.",
@@ -176,8 +177,8 @@ def render_page(counts: dict[str, int], message: str, is_error: bool) -> str:
         f"<title>Add keys</title><style>{STYLE}</style></head><body>"
         "<h1>Add keys and tokens</h1>"
         "<p><small>Saved values are never shown again. Paste a key, tap a button, "
-        "then restart the gateway. Free providers only.</small></p>"
-        f"{note}{cards}</body></html>"
+        "then press Restart gateway at the bottom. Free providers only.</small></p>"
+        f"{note}{cards}{restart_form()}</body></html>"
     )
 
 

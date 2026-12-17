@@ -100,6 +100,12 @@ if [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
     unset token
 fi
 echo "Gateway ready. Pages: http://127.0.0.1:8082/fcc  (keys: /fcc/secrets)"
+# First run: say what to do when no provider key is set anywhere.
+if ! grep -qsE "^[A-Z_]*API_KEY=['\"]?[A-Za-z0-9]" .env "$HOME/.config/fcc/secrets.env" \
+    && ! env | grep -q "_API_KEY=."; then
+    echo "No API keys yet. In a browser open http://127.0.0.1:8082/fcc/secrets , paste one free key"
+    echo "(Groq, OpenRouter or Gemini), press Save, then press Restart gateway. Then ask Claude anything."
+fi
 cd "$START_DIR" || exit 1
 
 # Permission level: `fcc --mode auto` sets it; otherwise "dangerous" drops back to "normal".

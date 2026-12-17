@@ -165,3 +165,18 @@ def test_foreign_origin_is_refused_by_the_app(client):
         headers={**LOCAL, "origin": "https://evil.example"},
     )
     assert response.status_code == 403
+
+
+def test_page_has_a_restart_button_with_its_own_form_token(client):
+    page = client.get("/fcc/secrets", headers=LOCAL).text
+    assert 'action="/fcc/restart"' in page
+    assert "Restart gateway" in page
+    restart_form = page.split('action="/fcc/restart"')[1]
+    assert 'name="token" value="' in restart_form
+
+
+def test_save_message_points_at_the_restart_button(client):
+    _post(client, name="GROQ_API_KEY", value=KEY, action="replace")
+    page = client.get("/fcc/secrets?done=replaced", headers=LOCAL).text
+    assert "Press Restart gateway below" in page
+    assert "close Claude" not in page

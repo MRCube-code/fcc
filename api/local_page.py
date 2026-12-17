@@ -144,3 +144,22 @@ def restore_previous(path: Path) -> bool:
     path.chmod(0o600)
     prev.write_bytes(current)  # undo again to redo
     return True
+
+
+def form_card(action: str, title: str, help_text: str, button: str) -> str:
+    return (
+        f'<form class="card" method="post" action="{action}"><h2>{title}</h2>'
+        f"<small>{help_text}</small>"
+        f'<input type="hidden" name="token" value="{new_token()}">'
+        f'<div class="row"><button>{button}</button></div></form>'
+    )
+
+
+def restart_form() -> str:
+    """One button that applies saved keys and settings; also shown on /fcc/secrets."""
+    return form_card(
+        "/fcc/restart",
+        "Restart",
+        "Applies saved changes and new keys. Running requests are dropped.",
+        "Restart gateway",
+    )

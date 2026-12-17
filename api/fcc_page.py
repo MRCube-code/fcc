@@ -64,9 +64,9 @@ FIELDS = (
 _BY_NAME = {f.name: f for f in FIELDS}
 
 _MESSAGES = {
-    "saved": "Saved. Restart the gateway (close Claude and run fcc again) to use it.",
+    "saved": "Saved. Press Restart gateway at the bottom of this page to use it.",
     "nothing": "Nothing changed.",
-    "undone": "Went back to the previous save. Restart the gateway to apply.",
+    "undone": "Went back to the previous save. Press Restart gateway below to apply.",
     "no_undo": "There is no earlier save to go back to.",
     "bad_token": "The page was too old. Try again.",
     "bad_model": "A model name was not accepted: use provider/model, free providers only.",

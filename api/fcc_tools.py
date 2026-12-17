@@ -29,11 +29,12 @@ from .dependencies import get_settings
 from .local_page import (
     STYLE,
     check_local,
-    new_token,
+    form_card,
     page_response,
     read_env_file,
     read_form,
     redirect,
+    restart_form,
     use_token,
 )
 from .routes import models_summary_data
@@ -309,23 +310,12 @@ async def restart_gateway(request: Request):
 
 def page_buttons() -> str:
     """The two forms for the bottom of /fcc."""
-    return "".join(
-        f'<form class="card" method="post" action="{action}"><h2>{title}</h2>'
-        f"<small>{help_text}</small>"
-        f'<input type="hidden" name="token" value="{new_token()}">'
-        f'<div class="row"><button>{button}</button></div></form>'
-        for action, title, help_text, button in (
-            (
-                "/fcc/health",
-                "Test models",
-                "Sends a tiny text request, and a tiny test image, to each model in the tiers above.",
-                "Test all models",
-            ),
-            (
-                "/fcc/restart",
-                "Restart",
-                "Applies saved changes and new keys. Running requests are dropped.",
-                "Restart gateway",
-            ),
+    return (
+        form_card(
+            "/fcc/health",
+            "Test models",
+            "Sends a tiny text request, and a tiny test image, to each model in the tiers above.",
+            "Test all models",
         )
+        + restart_form()
     )

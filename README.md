@@ -70,7 +70,15 @@ cd fcc
 ./install.sh
 ```
 
-`install.sh` runs `uv sync`, creates `.env` if it is missing, installs a `fcc` command in `~/.local/bin` and installs the `fcc-tools` plugin. It needs no sudo and is safe to run again. Then open a new shell, go to any project folder and type `fcc`: it starts the gateway on `127.0.0.1:8082` and the local pages (`/fcc`, `/fcc/secrets`, `/fcc/models`, `/fcc/health`), points Claude Code at it and opens Claude Code in your folder. The gateway stops when you leave Claude Code. Add keys on the first start at `http://127.0.0.1:8082/fcc/secrets`. `fcc --mode auto` and `fcc --fast` are described below.
+`install.sh` runs `uv sync`, creates `.env` if it is missing, installs a `fcc` command in `~/.local/bin` and installs the `fcc-tools` plugin. It needs no sudo and is safe to run again. When it finishes, run `exec bash` so the terminal finds the new command.
+
+Then, in any project folder:
+
+1. Type `fcc`. It starts the gateway on `127.0.0.1:8082` and the local pages, points Claude Code at it and opens Claude Code in your folder. The gateway stops when you leave Claude Code (unless another terminal or VS Code started it).
+2. First time only: open `http://127.0.0.1:8082/fcc/secrets` in a browser on the same device, paste one free key (Groq, OpenRouter or Gemini), press **Save**, then press **Restart gateway** at the bottom of that page. Keys are saved outside the project (`~/.config/fcc/secrets.env`) and are loaded every time you type `fcc`.
+3. Ask Claude anything. Next time just type `fcc`.
+
+Other pages: `/fcc` (models, test all models, restart), `/fcc/models`, `/fcc/health`. `fcc --mode auto` and `fcc --fast` are described below.
 
 ### Clone & Configure
 
