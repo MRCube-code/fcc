@@ -36,6 +36,8 @@ fi
 
 
 def _script(path: Path, body: str) -> None:
+    # never write through a symlink: the shared tools in the test PATH point at real programs
+    path.unlink(missing_ok=True)
     path.write_text(body)
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
@@ -218,9 +220,9 @@ def test_unknown_option_is_refused(world):
     assert result.returncode == 2
 
 
-def test_native_windows_is_pointed_at_wsl(world):
+def test_windows_is_pointed_at_install_cmd(world):
     _script(world.bin / "uname", "#!/bin/sh\necho MINGW64_NT-10.0\n")
     result = world.run("--check")
     assert result.returncode == 1
-    assert "wsl --install -d Ubuntu" in result.stderr
-    assert "code ~/fcc" in result.stderr
+    assert "install.cmd" in result.stderr
+    assert "winget install Anthropic.ClaudeCode" in result.stderr

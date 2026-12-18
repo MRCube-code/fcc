@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash 
 
 | Needed | Why | How it gets there |
 | ------ | --- | ----------------- |
-| Debian 10+, Ubuntu 20.04+ or macOS 13+, 4 GB RAM, internet | Claude Code's own requirements | On Android: Debian inside Termux (`pkg install proot-distro`, `proot-distro install debian`, `proot-distro login debian`) |
+| Debian 10+, Ubuntu 20.04+, macOS 13+ or Windows 10/11, 4 GB RAM, internet | Claude Code's own requirements | On Android: Debian inside Termux (`pkg install proot-distro`, `proot-distro install debian`, `proot-distro login debian`) |
 | `git`, `curl` | download and update the project | `apt-get install git curl` (get.sh does it, with your OK) |
 | [uv](https://github.com/astral-sh/uv) | runs the gateway and installs **Python 3.14** itself, so you do not install Python | get.sh, or `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | [Claude Code](https://code.claude.com/docs/en/setup) | the coding agent | get.sh, or `curl -fsSL https://claude.ai/install.sh \| bash` |
@@ -303,13 +303,17 @@ Older extension versions used the name `claude-code.environmentVariables`; the c
 
 **Linux and macOS:** nothing extra. The integrated terminal is your normal shell, so `fcc` works there once `install.sh` has run (the `.vscode` settings also put `~/.local/bin` on the terminal's PATH).
 
-**Windows:** use WSL, which VS Code supports directly. Native Windows is not supported: the launcher is a bash script, and I have not tested Git Bash or PowerShell.
+**Windows (no WSL, no PowerShell scripts):** the launcher is Python, so it runs in any VS Code terminal (cmd, PowerShell or Git Bash). *This path has been tested on Linux only; I could not run Windows, so tell me if a step fails.*
 
-1. In PowerShell (administrator): `wsl --install -d Ubuntu`, then restart Windows.
-2. Open *Ubuntu* from the Start menu and run the one-command install from the top of this README there (`get.sh` explains this itself if you run it on Windows).
-3. In that Ubuntu window: `code ~/fcc`. VS Code opens connected to WSL (it installs its helper the first time). Its integrated terminal is Linux bash, so type `fcc`.
-4. Install the Claude Code extension when VS Code offers it for the WSL window. The `.vscode` files then apply as above.
-5. Open `http://127.0.0.1:8082` in your Windows browser. WSL 2 forwards localhost by default; if it does not open, run `wsl hostname -I` and use that address.
+1. Install the two programs, from any terminal: `winget install --id=astral-sh.uv -e` and `winget install Anthropic.ClaudeCode` (or `pip install uv`). Open a new terminal afterwards.
+2. `git clone https://github.com/MRCube-code/fcc.git`, or press **Code, Download ZIP** on GitHub and unzip it.
+3. `cd fcc`, then `install.cmd`. It installs the Python packages (uv fetches Python 3.14 itself), creates `.env`, puts the folder on your user PATH and adds the plugin.
+4. Close VS Code and open it again, open any project, and in its terminal type `fcc`. The first run needs a few minutes while uv downloads packages.
+5. Open <http://127.0.0.1:8082/fcc/secrets>, paste one free key, press Save, then Restart gateway.
+
+Without the PATH step you can always run `uv run python fcc_launcher.py` inside the `fcc` folder. Opening the `fcc` folder itself in VS Code also works: its tasks use that command. Limits on Windows: the plugin's hooks call `python3`, which Windows usually lacks, so its automatic checks and lint hooks stay quiet (the commands and agents still work).
+
+*Prefer Linux tools on Windows?* WSL works too: `wsl --install -d Ubuntu`, run the one-command install inside Ubuntu, then `code ~/fcc`.
 
 Several terminals are fine: `fcc` reuses a gateway that is already running (and leaves it running when it did not start it). `fcc --restart` replaces it, `fcc --gateway` starts only the gateway. Tasks in the Command Palette (*Tasks: Run Task*): gateway, restart gateway, Claude Code in the terminal, and the four checks. In Termux itself run `proot-distro login debian` first; everything here runs inside Debian.
 

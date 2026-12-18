@@ -20,5 +20,9 @@
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
     "ANTHROPIC_AUTH_TOKEN": "freecc",
     "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+  },
+  "terminal.integrated.env.windows": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
+    "ANTHROPIC_AUTH_TOKEN": "freecc"
   }
 }

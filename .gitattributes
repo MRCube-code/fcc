@@ -1,0 +1,7 @@
+* text=auto
+# Shell scripts must keep LF even when a Windows checkout converts line endings.
+*.sh text eol=lf
+fcc-start text eol=lf
+claude-pick text eol=lf
+*.cmd text eol=crlf
+*.png binary

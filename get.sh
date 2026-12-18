@@ -46,10 +46,11 @@ export PATH="$HOME/.local/bin:$PATH"
 
 case "$(uname -s 2>/dev/null)" in
     MINGW* | MSYS* | CYGWIN*)
-        say "Native Windows is not supported; use WSL (Ubuntu), which VS Code understands:" >&2
-        say "  1. In PowerShell (administrator):  wsl --install -d Ubuntu   then restart Windows" >&2
-        say "  2. Open Ubuntu from the Start menu and run this same command there" >&2
-        say "  3. Then:  code ~/fcc   (VS Code opens connected to WSL; its terminal runs fcc)" >&2
+        say "This is the Linux/macOS installer. On Windows, in the VS Code terminal:" >&2
+        say "  1. winget install --id=astral-sh.uv -e    and    winget install Anthropic.ClaudeCode" >&2
+        say "  2. git clone https://github.com/MRCube-code/fcc.git" >&2
+        say "  3. cd fcc   then   install.cmd   then open a new terminal and type  fcc" >&2
+        say "(No WSL needed; see the README section 'Windows'.)" >&2
         exit 1
         ;;
 esac

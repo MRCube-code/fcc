@@ -7,8 +7,17 @@
       "command": "./fcc-start --gateway",
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "reveal": "silent", "panel": "dedicated", "clear": true },
-      "runOptions": { "runOn": "folderOpen" }
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "windows": {
+        "command": "uv run python fcc_launcher.py --gateway"
+      }
     },
     {
       "label": "FCC: restart gateway",
@@ -16,14 +25,28 @@
       "command": "./fcc-start --restart --gateway",
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "windows": {
+        "command": "uv run python fcc_launcher.py --restart --gateway"
+      }
     },
     {
       "label": "FCC: Claude Code in the terminal",
       "type": "shell",
       "command": "./fcc-start",
       "problemMatcher": [],
-      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" }
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated"
+      },
+      "windows": {
+        "command": "uv run python fcc_launcher.py"
+      }
     },
     {
       "label": "FCC: checks (format, lint, types, tests)",
@@ -31,7 +54,10 @@
       "command": "uv run ruff format --check && uv run ruff check && uv run ty check && uv run pytest",
       "problemMatcher": [],
       "group": "test",
-      "presentation": { "reveal": "always", "panel": "shared" }
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
     }
   ]
 }
