@@ -56,14 +56,17 @@ def use_token(token: str) -> bool:
     return TOKENS.pop(token, 0.0) > time.monotonic()
 
 
-def page_response(body: str) -> HTMLResponse:
+PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'"
+
+
+def page_response(body: str, csp: str = PAGE_CSP) -> HTMLResponse:
     # Referrer-Policy "same-origin": with "no-referrer" browsers send "Origin: null" on
     # the form post, which the app refuses.
     return HTMLResponse(
         body,
         headers={
             "Cache-Control": "no-store",
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+            "Content-Security-Policy": csp,
             "X-Frame-Options": "DENY",
             "Referrer-Policy": "same-origin",
         },

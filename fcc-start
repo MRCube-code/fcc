@@ -79,7 +79,7 @@ else
 fi
 
 if [ "$GATEWAY_ONLY" = 1 ]; then
-    echo "Gateway ready. Pages: http://127.0.0.1:8082/fcc  (keys: /fcc/secrets)"
+    echo "Gateway ready: http://127.0.0.1:8082  (chat: /fcc/chat, keys: /fcc/secrets)"
     if [ "$STARTED" = 1 ]; then
         wait "$SERVER_PID"
     fi
@@ -99,7 +99,7 @@ if [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
     export ANTHROPIC_AUTH_TOKEN="${token:-freecc}"
     unset token
 fi
-echo "Gateway ready. Pages: http://127.0.0.1:8082/fcc  (keys: /fcc/secrets)"
+echo "Gateway ready: http://127.0.0.1:8082  (chat: /fcc/chat, keys: /fcc/secrets)"
 # First run: say what to do when no provider key is set anywhere.
 if ! grep -qsE "^[A-Z_]*API_KEY=['\"]?[A-Za-z0-9]" .env "$HOME/.config/fcc/secrets.env" \
     && ! env | grep -q "_API_KEY=."; then

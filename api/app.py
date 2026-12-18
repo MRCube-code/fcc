@@ -17,6 +17,7 @@ from providers.exceptions import ProviderError
 from .dependencies import cleanup_provider
 from .fcc_page import router as fcc_router
 from .fcc_tools import router as fcc_tools_router
+from .home_page import router as home_router
 from .routes import router
 from .secrets_page import router as secrets_router
 
@@ -199,6 +200,7 @@ def create_app() -> FastAPI:
 
     # Register routes
     app.include_router(router)
+    app.include_router(home_router)
     app.include_router(secrets_router)
     app.include_router(fcc_router)
     app.include_router(fcc_tools_router)

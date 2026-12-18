@@ -44,15 +44,37 @@ A lightweight proxy that routes Claude Code's Anthropic API calls to **NVIDIA NI
 | **Stream Keepalive**       | SSE pings while a slow model thinks, so Claude Code never drops a quiet stream                                       |
 | **Secure by Default**      | Listens on localhost only; optional `PROXY_AUTH_TOKEN`; bots ignore everyone not on the allowlist                    |
 | **Parallel Subagents**     | Preserves background Task requests; project agents can work in isolated Git worktrees and be reviewed before integration |
+| **Web Home and Chat**      | Open `http://127.0.0.1:8082`: status, keys, models, usage, and a streaming chat with any free model              |
 | **Extensible**             | Clean `BaseProvider` and `MessagingPlatform` ABCs. Add new providers or platforms easily                             |
 
 ## Quick Start
 
-### Prerequisites
+### Everything in one command
 
-1. [Claude Code](https://github.com/anthropics/claude-code), [uv](https://github.com/astral-sh/uv), `git` and `curl`. `install.sh` checks for them and tells you what is missing.
-2. One free API key (no card needed), added later in the browser: [Groq](https://console.groq.com/keys), [OpenRouter](https://openrouter.ai/keys) or [Google AI Studio (Gemini)](https://aistudio.google.com/apikey). NVIDIA NIM and a local LM Studio or Ollama also work.
-3. On Android: run everything inside Debian (`proot-distro login debian`), not in plain Termux.
+On Debian, Ubuntu (including Debian inside Termux, see below) or macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash
+```
+
+It lists what is needed, asks before installing what is missing (`git`, `curl`, `uv`, Claude Code), downloads the project to `~/fcc` and runs `install.sh`. Add `-s -- --yes` after `bash` to skip the question. When it ends, run `exec bash`, then type `fcc`.
+
+To only see what you need and what is missing, without changing anything:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash -s -- --check
+```
+
+### What you need
+
+| Needed | Why | How it gets there |
+| ------ | --- | ----------------- |
+| Debian 10+, Ubuntu 20.04+ or macOS 13+, 4 GB RAM, internet | Claude Code's own requirements | On Android: Debian inside Termux (`pkg install proot-distro`, `proot-distro install debian`, `proot-distro login debian`) |
+| `git`, `curl` | download and update the project | `apt-get install git curl` (get.sh does it, with your OK) |
+| [uv](https://github.com/astral-sh/uv) | runs the gateway and installs **Python 3.14** itself, so you do not install Python | get.sh, or `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| [Claude Code](https://code.claude.com/docs/en/setup) | the coding agent | get.sh, or `curl -fsSL https://claude.ai/install.sh \| bash` |
+| One free API key | the models | [Groq](https://console.groq.com/keys), [OpenRouter](https://openrouter.ai/keys) or [Google AI Studio](https://aistudio.google.com/apikey); pasted in the browser after the first start, no card |
+| Node.js 18+ (optional) | only the browser plugin | `apt-get install nodejs npm` |
 
 ### Download
 
@@ -74,7 +96,18 @@ Then, in any project folder:
 2. First time only: open `http://127.0.0.1:8082/fcc/secrets` in a browser on the same device, paste one free key (Groq, OpenRouter or Gemini), press **Save**, then press **Restart gateway** at the bottom of that page. Keys are saved outside the project (`~/.config/fcc/secrets.env`) and are loaded every time you type `fcc`.
 3. Ask Claude anything. Next time just type `fcc`.
 
-Other pages: `/fcc` (models, test all models, restart), `/fcc/models`, `/fcc/health`. `fcc --mode auto` and `fcc --fast` are described below.
+Other pages: see the web home page below. `fcc --mode auto` and `fcc --fast` are described below.
+
+### The web home page and chat
+
+With the gateway running, open <http://127.0.0.1:8082> in a browser on the same device. It is the front door to everything:
+
+- **Chat** (`/fcc/chat`): talk to any free model in the browser. Pick *Automatic* (fast, balanced or strongest tier, with fallback) or one exact model. Replies stream in, code blocks have a Copy button, **Stop** cancels, **Download** saves the chat as Markdown. Your conversation stays in this browser only.
+- **Models and settings** (`/fcc`): what each tier uses, change it, usage today, test every model, restart.
+- **API keys** (`/fcc/secrets`): add or remove keys; saved values are never shown again.
+- Gateway status, key counts per provider, and how to use the gateway from other apps (base URL plus the key `freecc`, or your `PROXY_AUTH_TOKEN`).
+
+These pages only answer the device the gateway runs on (loopback plus a local `Host` header); other programs asking `/` still get the small JSON status. The chat goes through the gateway itself, so the free-only check, fallbacks and rate-limit handling apply, and your proxy token never reaches the browser.
 
 ### Choose models by hand (optional)
 

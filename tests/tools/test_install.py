@@ -224,7 +224,7 @@ def test_gateway_only_starts_the_gateway_and_never_claude(world):
     env["FAKE_SLEEP"] = "1"
     done = _run([str(repo / "fcc-start"), "--gateway"], project, env)
     assert done.returncode == 0, done.stderr
-    assert "Pages: http://127.0.0.1:8082/fcc" in done.stdout
+    assert "Gateway ready: http://127.0.0.1:8082" in done.stdout
     assert not (tmp / "seen.txt").exists()
     assert "uvicorn server:app" in (tmp / "log.txt").read_text()
 

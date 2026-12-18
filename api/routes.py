@@ -389,16 +389,6 @@ async def count_tokens(request_data: TokenCountRequest):
             ) from e
 
 
-@router.get("/")
-async def root(settings: Settings = Depends(get_settings)):
-    """Root endpoint."""
-    return {
-        "status": "ok",
-        "provider": settings.provider_type,
-        "model": settings.model,
-    }
-
-
 _CHAT_MODEL_EXCLUSIONS = (
     "embedding",
     "audio",
