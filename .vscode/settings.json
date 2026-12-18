@@ -1,11 +1,22 @@
 {
   "claudeCode.environmentVariables": [
-    { "name": "ANTHROPIC_BASE_URL", "value": "http://127.0.0.1:8082" },
-    { "name": "ANTHROPIC_AUTH_TOKEN", "value": "freecc" }
+    {
+      "name": "ANTHROPIC_BASE_URL",
+      "value": "http://127.0.0.1:8082"
+    },
+    {
+      "name": "ANTHROPIC_AUTH_TOKEN",
+      "value": "freecc"
+    }
   ],
   "claudeCode.disableLoginPrompt": true,
   "claudeCode.useTerminal": true,
   "terminal.integrated.env.linux": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
+    "ANTHROPIC_AUTH_TOKEN": "freecc",
+    "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+  },
+  "terminal.integrated.env.osx": {
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
     "ANTHROPIC_AUTH_TOKEN": "freecc",
     "PATH": "${env:HOME}/.local/bin:${env:PATH}"

@@ -301,6 +301,16 @@ If you set `PROXY_AUTH_TOKEN` in `.env`, put that value instead of `freecc` in b
 
 Older extension versions used the name `claude-code.environmentVariables`; the current documentation uses `claudeCode.`. Environment variables can also go in the `env` block of `~/.claude/settings.json`, which the extension and the CLI share.
 
+**Linux and macOS:** nothing extra. The integrated terminal is your normal shell, so `fcc` works there once `install.sh` has run (the `.vscode` settings also put `~/.local/bin` on the terminal's PATH).
+
+**Windows:** use WSL, which VS Code supports directly. Native Windows is not supported: the launcher is a bash script, and I have not tested Git Bash or PowerShell.
+
+1. In PowerShell (administrator): `wsl --install -d Ubuntu`, then restart Windows.
+2. Open *Ubuntu* from the Start menu and run the one-command install from the top of this README there (`get.sh` explains this itself if you run it on Windows).
+3. In that Ubuntu window: `code ~/fcc`. VS Code opens connected to WSL (it installs its helper the first time). Its integrated terminal is Linux bash, so type `fcc`.
+4. Install the Claude Code extension when VS Code offers it for the WSL window. The `.vscode` files then apply as above.
+5. Open `http://127.0.0.1:8082` in your Windows browser. WSL 2 forwards localhost by default; if it does not open, run `wsl hostname -I` and use that address.
+
 Several terminals are fine: `fcc` reuses a gateway that is already running (and leaves it running when it did not start it). `fcc --restart` replaces it, `fcc --gateway` starts only the gateway. Tasks in the Command Palette (*Tasks: Run Task*): gateway, restart gateway, Claude Code in the terminal, and the four checks. In Termux itself run `proot-distro login debian` first; everything here runs inside Debian.
 
 </details>

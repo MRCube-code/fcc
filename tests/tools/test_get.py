@@ -216,3 +216,11 @@ def test_termux_itself_is_pointed_at_debian(world):
 def test_unknown_option_is_refused(world):
     result = world.run("--nope")
     assert result.returncode == 2
+
+
+def test_native_windows_is_pointed_at_wsl(world):
+    _script(world.bin / "uname", "#!/bin/sh\necho MINGW64_NT-10.0\n")
+    result = world.run("--check")
+    assert result.returncode == 1
+    assert "wsl --install -d Ubuntu" in result.stderr
+    assert "code ~/fcc" in result.stderr

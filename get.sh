@@ -46,7 +46,10 @@ export PATH="$HOME/.local/bin:$PATH"
 
 case "$(uname -s 2>/dev/null)" in
     MINGW* | MSYS* | CYGWIN*)
-        say "Windows: install WSL (Ubuntu) and run this command inside it." >&2
+        say "Native Windows is not supported; use WSL (Ubuntu), which VS Code understands:" >&2
+        say "  1. In PowerShell (administrator):  wsl --install -d Ubuntu   then restart Windows" >&2
+        say "  2. Open Ubuntu from the Start menu and run this same command there" >&2
+        say "  3. Then:  code ~/fcc   (VS Code opens connected to WSL; its terminal runs fcc)" >&2
         exit 1
         ;;
 esac
