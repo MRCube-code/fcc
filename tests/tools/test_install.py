@@ -307,3 +307,19 @@ def test_no_hint_once_a_key_exists(world, where):
     done = _run([str(repo / "fcc-start")], project, env)
     assert "No API keys yet" not in done.stdout
     assert "gsk_abcdefgh12345678" not in done.stdout + done.stderr
+
+
+def test_install_creates_zshrc_for_a_zsh_user_but_not_for_a_bash_user(world):
+    repo, _, home, env, _ = world
+    bash_user = _run(
+        ["bash", str(repo / "install.sh")], repo, {**env, "SHELL": "/bin/bash"}
+    )
+    assert bash_user.returncode == 0, bash_user.stderr
+    assert not (home / ".zshrc").exists()
+    zsh_user = _run(
+        ["bash", str(repo / "install.sh")], repo, {**env, "SHELL": "/bin/zsh"}
+    )
+    assert zsh_user.returncode == 0, zsh_user.stderr
+    assert (home / ".zshrc").read_text().count(
+        'export PATH="$HOME/.local/bin:$PATH"'
+    ) == 1

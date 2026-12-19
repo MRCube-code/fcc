@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time setup: after this, typing `fcc` in any folder starts the gateway, the local
 # pages and Claude Code together. Safe to run again. Needs no sudo and installs no system
-# packages; it only writes inside this folder, ~/.local/bin/fcc and ~/.bashrc (one line).
+# packages; it only writes inside this folder, ~/.local/bin/fcc and ~/.bashrc or ~/.zshrc (one line).
 set -eu
 REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 cd "$REPO"
@@ -51,7 +51,8 @@ printf '#!/usr/bin/env bash\nexec "%s/fcc-start" "$@"\n' "$REPO" >"$target"
 chmod +x "$target" "$REPO/fcc-start"
 line='export PATH="$HOME/.local/bin:$PATH"'
 for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
-    if [ "$rc" = "$HOME/.bashrc" ] || [ -f "$rc" ]; then
+    # macOS starts zsh by default and may have no ~/.zshrc yet, so create it for zsh users
+    if [ "$rc" = "$HOME/.bashrc" ] || [ -f "$rc" ] || { [ "$rc" = "$HOME/.zshrc" ] && case "${SHELL:-}" in */zsh) true ;; *) false ;; esac; }; then
         grep -qxF "$line" "$rc" 2>/dev/null || printf '\n# added by free-claude-code install.sh\n%s\n' "$line" >>"$rc"
     fi
 done
@@ -70,5 +71,5 @@ else
 fi
 
 echo
-echo "Done. Run:  exec bash   (so this terminal finds the new command), then type:  fcc"
+echo 'Done. Open a NEW terminal (or run:  exec $SHELL ) so it finds the new command, then type:  fcc'
 echo "VS Code: open this folder in VS Code; the gateway starts by itself (allow automatic tasks once)."

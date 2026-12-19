@@ -162,7 +162,7 @@ def test_yes_installs_missing_programs_downloads_and_runs_install_sh(world):
     assert (world.home / ".local/bin/claude").exists()
     assert f"INSTALL RAN in {world.target}" in calls
     assert (world.target / ".git").is_dir()
-    assert "exec bash" in result.stdout
+    assert "NEW terminal" in result.stdout
 
 
 def test_missing_git_is_installed_with_apt_as_root(world):

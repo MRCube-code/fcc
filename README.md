@@ -49,54 +49,123 @@ A lightweight proxy that routes Claude Code's Anthropic API calls to **NVIDIA NI
 
 ## Quick Start
 
-### Everything in one command
+Pick your system and type the commands in order, top to bottom. Every guide is complete: nothing is assumed except the first line. After the first start, add one free API key in the browser (step "Add a key" at the end of each guide).
 
-On Debian, Ubuntu (including Debian inside Termux, see below) or macOS:
+<details open>
+<summary><strong>Android (Termux)</strong></summary>
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash
-```
+Free Claude Code runs inside Debian inside Termux. Plain Termux is not enough.
 
-It lists what is needed, asks before installing what is missing (`git`, `curl`, `uv`, Claude Code), downloads the project to `~/fcc` and runs `install.sh`. Add `-s -- --yes` after `bash` to skip the question. When it ends, run `exec bash`, then type `fcc`.
+1. Install **Termux from F-Droid** (<https://f-droid.org/packages/com.termux/>), not from the Play Store.
+2. In Termux:
+   ```bash
+   pkg update -y && pkg upgrade -y
+   pkg install -y proot-distro
+   proot-distro install debian
+   proot-distro login debian
+   ```
+   Your prompt changes to `root@localhost`. You are now in Debian. Everything below runs there.
+3. Install everything and download the project (asks before installing):
+   ```bash
+   apt update && apt install -y curl ca-certificates
+   curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash
+   ```
+4. Open a new session, or run `exec $SHELL`, then:
+   ```bash
+   fcc
+   ```
+5. **Add a key:** open <http://127.0.0.1:8082/fcc/secrets> in your phone's browser, paste one free key (Groq, OpenRouter or Gemini), press Save, then **Restart gateway**.
 
-To only see what you need and what is missing, without changing anything:
+Next time: open Termux, run `proot-distro login debian`, then `fcc`. To update: `cd ~/fcc && git pull`.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash -s -- --check
-```
+**VS Code (code-server or a remote window) connected to this Debian:** open the folder `~/fcc`, open the terminal (<kbd>Ctrl</kbd>+<kbd>`</kbd>) and type `fcc`. The commands are the same as in the Linux guide.
+
+</details>
+
+<details open>
+<summary><strong>Windows (VS Code terminal, PowerShell or cmd)</strong></summary>
+
+No WSL and no bash needed. In PowerShell the Linux commands (`curl ... | bash`, `./install.sh`) do **not** work; use these:
+
+1. Open VS Code, then the terminal (<kbd>Ctrl</kbd>+<kbd>`</kbd>). Install the three programs (skip any you have):
+   ```powershell
+   winget install --id Git.Git -e
+   winget install --id=astral-sh.uv -e
+   winget install Anthropic.ClaudeCode
+   ```
+2. **Close VS Code and open it again** so the terminal sees them. Then, in any folder:
+   ```powershell
+   git clone https://github.com/MRCube-code/fcc.git
+   cd fcc
+   .\install.cmd
+   ```
+   (In cmd use `install.cmd`. No git? Press **Code, Download ZIP** on GitHub, unzip, open the folder in a terminal.)
+3. **Close VS Code and open it again** (this loads the new `fcc` command), open your project folder and type in the terminal:
+   ```powershell
+   fcc
+   ```
+   The first start takes a few minutes while uv downloads Python and packages.
+4. **Add a key:** open <http://127.0.0.1:8082/fcc/secrets> in your browser, paste one free key, press Save, then **Restart gateway**.
+
+If `fcc` is still "not recognized", run it by path once: `& "$HOME\fcc\fcc.cmd"` (or whatever folder you cloned into), or `uv run python fcc_launcher.py` inside the `fcc` folder. Opening the `fcc` folder itself in VS Code also starts the gateway for you (allow automatic tasks once).
+
+The plugin's hooks call `python3`, which Windows usually lacks, so its automatic lint/test hooks stay quiet there; commands and agents still work. This Windows path is verified on Linux only, so please report the first step that fails.
+
+</details>
+
+<details open>
+<summary><strong>macOS (Terminal or VS Code terminal)</strong></summary>
+
+1. Open Terminal, or VS Code and its terminal (<kbd>Ctrl</kbd>+<kbd>`</kbd>). Get git and curl (a popup installs the developer tools; skip if you have them):
+   ```bash
+   xcode-select --install
+   ```
+2. Install everything and download the project (asks before installing):
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash
+   ```
+3. Open a **new** terminal (or run `exec $SHELL`), go to any project folder and type:
+   ```bash
+   fcc
+   ```
+4. **Add a key:** open <http://127.0.0.1:8082/fcc/secrets>, paste one free key, press Save, then **Restart gateway**.
+
+**VS Code:** `code ~/fcc` (or File, Open Folder) opens the project; the gateway starts by itself when you allow automatic tasks once, and `fcc` works in every integrated terminal.
+
+</details>
+
+<details open>
+<summary><strong>Linux (any terminal or VS Code terminal)</strong></summary>
+
+Debian and Ubuntu are handled for you. On other distributions install `git`, `curl` and `ca-certificates` first with your package manager.
+
+1. Open a terminal, or VS Code and its terminal (<kbd>Ctrl</kbd>+<kbd>`</kbd>). Install everything and download the project (asks before installing; needs `sudo` for `apt`):
+   ```bash
+   sudo apt update && sudo apt install -y curl ca-certificates
+   curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash
+   ```
+2. Open a **new** terminal (or run `exec $SHELL`), go to any project folder and type:
+   ```bash
+   fcc
+   ```
+3. **Add a key:** open <http://127.0.0.1:8082/fcc/secrets>, paste one free key, press Save, then **Restart gateway**.
+
+**VS Code:** `code ~/fcc` opens the project. Allow automatic tasks once and the gateway starts by itself; `fcc` works in every integrated terminal (the `.vscode` settings also add `~/.local/bin` to the terminal PATH).
+
+</details>
+
+**Without get.sh** (any Linux, macOS or Termux Debian that already has `git`, `uv` and Claude Code): `git clone https://github.com/MRCube-code/fcc.git`, `cd fcc`, `./install.sh`, new terminal, `fcc`. To only list what is missing: `curl -fsSL https://raw.githubusercontent.com/MRCube-code/fcc/main/get.sh | bash -s -- --check`.
 
 ### What you need
 
-| Needed | Why | How it gets there |
-| ------ | --- | ----------------- |
-| Debian 10+, Ubuntu 20.04+, macOS 13+ or Windows 10/11, 4 GB RAM, internet | Claude Code's own requirements | On Android: Debian inside Termux (`pkg install proot-distro`, `proot-distro install debian`, `proot-distro login debian`) |
-| `git`, `curl` | download and update the project | `apt-get install git curl` (get.sh does it, with your OK) |
-| [uv](https://github.com/astral-sh/uv) | runs the gateway and installs **Python 3.14** itself, so you do not install Python | get.sh, or `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| [Claude Code](https://code.claude.com/docs/en/setup) | the coding agent | get.sh, or `curl -fsSL https://claude.ai/install.sh \| bash` |
-| One free API key | the models | [Groq](https://console.groq.com/keys), [OpenRouter](https://openrouter.ai/keys) or [Google AI Studio](https://aistudio.google.com/apikey); pasted in the browser after the first start, no card |
-| Node.js 18+ (optional) | only the browser plugin | `apt-get install nodejs npm` |
-
-### Download
-
-No git? Open <https://github.com/MRCube-code/fcc>, press **Code → Download ZIP**, unzip it, then continue below. The repository never contains API keys: put yours in `.env` (ignored by git).
-
-### Install in one command
-
-```bash
-git clone https://github.com/MRCube-code/fcc.git
-cd fcc
-./install.sh
-```
-
-`install.sh` runs `uv sync`, creates `.env` if it is missing, installs a `fcc` command in `~/.local/bin` and installs the `fcc-tools` plugin. It needs no sudo and is safe to run again. When it finishes, run `exec bash` so the terminal finds the new command.
-
-Then, in any project folder:
-
-1. Type `fcc`. It starts the gateway on `127.0.0.1:8082` and the local pages, points Claude Code at it and opens Claude Code in your folder. The gateway stops when you leave Claude Code (unless another terminal or VS Code started it).
-2. First time only: open `http://127.0.0.1:8082/fcc/secrets` in a browser on the same device, paste one free key (Groq, OpenRouter or Gemini), press **Save**, then press **Restart gateway** at the bottom of that page. Keys are saved outside the project (`~/.config/fcc/secrets.env`) and are loaded every time you type `fcc`.
-3. Ask Claude anything. Next time just type `fcc`.
-
-Other pages: see the web home page below. `fcc --mode auto` and `fcc --fast` are described below.
+| Needed | Why | Where it comes from |
+| ------ | --- | ------------------- |
+| Android (Termux + Debian), Debian 10+, Ubuntu 20.04+, macOS 13+ or Windows 10/11, 4 GB RAM, internet | Claude Code's own requirements | the guides above |
+| `git`, `curl` | download and update the project | the guides above (`get.sh` installs them on Debian/Ubuntu) |
+| [uv](https://github.com/astral-sh/uv) | runs the gateway and installs **Python 3.14** itself, so you never install Python | `get.sh`, `winget install --id=astral-sh.uv -e`, or `pip install uv` |
+| [Claude Code](https://code.claude.com/docs/en/setup) | the coding agent | `get.sh`, or `winget install Anthropic.ClaudeCode` |
+| One free API key | the models | [Groq](https://console.groq.com/keys), [OpenRouter](https://openrouter.ai/keys) or [Google AI Studio](https://aistudio.google.com/apikey); no card |
+| Node.js 18+ (optional) | only the browser plugin | your package manager |
 
 ### The web home page and chat
 

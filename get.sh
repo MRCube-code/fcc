@@ -189,4 +189,4 @@ fi
 cd "$DIR"
 ./install.sh
 say ""
-say "Last step: run   exec bash   and then type   fcc"
+say 'Last step: open a NEW terminal (or run:  exec $SHELL ) and type   fcc'
