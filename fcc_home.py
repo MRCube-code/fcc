@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Make the fcc agents, commands, status line and safety rules work in EVERY folder.
+
+Claude Code only sees a project's own `.claude/` folder, and plugin items carry a
+`fcc-tools:` prefix. `python3 fcc_home.py prepare` (run by fcc / fcc-start / the launcher):
+
+* copies the fcc agents and slash commands into the user-level Claude folder
+  (`$CLAUDE_CONFIG_DIR` or `~/.claude`) so `/parallel-build`, `/bughunt`, ... and the
+  agents work everywhere. Copies carry a marker; a file you wrote yourself is never touched.
+* writes a settings file (status line + deny rules for fcc's key files) and prints its path
+  for `claude --settings`. It never enables bypassPermissions.
+
+Standard library only, and parses on Python 3.9+ so any `python3` can run it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
+PLUGIN = REPO / "fcc-pack" / "fcc-tools"
+MARKER = "<!-- fcc-managed: copied from the fcc repo, edits are overwritten -->"
+KINDS = ("agents", "commands")
+
+
+def config_dir() -> Path:
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def cache_dir() -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "fcc"
+
+
+def _render(source: Path) -> str:
+    text = source.read_text(encoding="utf-8").replace(
+        "${CLAUDE_PLUGIN_ROOT}", PLUGIN.as_posix()
+    )
+    head, sep, rest = text.partition("\n---\n")
+    if text.startswith("---\n") and sep:
+        return head + "\n---\n" + MARKER + "\n" + rest
+    return MARKER + "\n" + text
+
+
+def sync_items(target: Path | None = None) -> dict[str, list[str]]:
+    """Copy agents and commands. Returns {"written": [...], "kept": [...], "removed": [...]}."""
+    root = target or config_dir()
+    result: dict[str, list[str]] = {"written": [], "kept": [], "removed": []}
+    for kind in KINDS:
+        folder = root / kind
+        wanted = {p.name: p for p in sorted((PLUGIN / kind).glob("*.md"))}
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, source in wanted.items():
+            dest = folder / name
+            if dest.exists() and MARKER not in dest.read_text(
+                encoding="utf-8", errors="ignore"
+            ):
+                result["kept"].append(f"{kind}/{name}")
+                continue
+            content = _render(source)
+            if not dest.exists() or dest.read_text(encoding="utf-8") != content:
+                dest.write_text(content, encoding="utf-8")
+            result["written"].append(f"{kind}/{name}")
+        for old in folder.glob("*.md"):
+            if old.name not in wanted and MARKER in old.read_text(
+                encoding="utf-8", errors="ignore"
+            ):
+                old.unlink()
+                result["removed"].append(f"{kind}/{old.name}")
+    return result
+
+
+def runtime_settings() -> dict:
+    status = REPO / ".claude" / "statusline.py"
+    settings: dict = {
+        "permissions": {
+            "deny": [
+                "Read(~/.config/fcc/**)",
+                "Edit(~/.config/fcc/**)",
+                "Write(~/.config/fcc/**)",
+            ]
+        }
+    }
+    if status.is_file():
+        command = '"{}" "{}"'.format(sys.executable or "python3", status.as_posix())
+        settings["statusLine"] = {"type": "command", "command": command}
+    return settings
+
+
+def write_settings() -> Path:
+    folder = cache_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "claude-settings.json"
+    path.write_text(json.dumps(runtime_settings(), indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def claude_flags() -> list[str]:
+    """Arguments that make claude load the fcc plugin (skills, hooks) and settings."""
+    return ["--settings", str(write_settings()), "--plugin-dir", str(PLUGIN)]
+
+
+def main(argv: list[str]) -> int:
+    action = argv[0] if argv else "prepare"
+    if action == "prepare":
+        try:
+            sync_items()
+        except OSError as error:
+            print(f"fcc: could not sync agents/commands: {error}", file=sys.stderr)
+        print(write_settings())
+        return 0
+    if action == "sync":
+        for key, names in sync_items().items():
+            print(f"{key}: {', '.join(names) or '-'}")
+        return 0
+    print("usage: fcc_home.py prepare | sync", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

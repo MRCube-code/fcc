@@ -68,6 +68,7 @@ def world(tmp_path, monkeypatch):
     claude.chmod(claude.stat().st_mode | stat.S_IEXEC)
 
     monkeypatch.setattr(launcher, "REPO", repo)
+    monkeypatch.setattr(launcher, "home_flags", list)
     monkeypatch.setattr(launcher, "PORT", port)
     monkeypatch.setattr(launcher, "BASE_URL", f"http://127.0.0.1:{port}")
     monkeypatch.setattr(
@@ -148,6 +149,7 @@ def test_claude_environment_forces_the_gateway_and_drops_the_anthropic_key(world
     assert env["ANTHROPIC_BASE_URL"] == launcher.BASE_URL
     assert "ANTHROPIC_API_KEY" not in env
     assert env["ANTHROPIC_AUTH_TOKEN"] == "freecc"
+    assert env["CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY"] == "1"
 
 
 def test_claude_environment_token_order(world):
@@ -255,3 +257,14 @@ def test_missing_claude_is_reported_before_anything_starts(world, monkeypatch, c
     assert launcher.main([]) == 1
     assert "'claude' is not installed" in capsys.readouterr().err
     assert not launcher.healthy()
+
+
+def test_home_flags_pass_settings_and_plugin_dir(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cc"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    flags = launcher.home_flags()
+    assert flags[0] == "--settings"
+    assert Path(flags[1]).is_file()
+    assert flags[2] == "--plugin-dir"
+    assert (tmp_path / "cc" / "commands" / "parallel-build.md").is_file()

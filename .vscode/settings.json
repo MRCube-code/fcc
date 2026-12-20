@@ -7,6 +7,10 @@
     {
       "name": "ANTHROPIC_AUTH_TOKEN",
       "value": "freecc"
+    },
+    {
+      "name": "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY",
+      "value": "1"
     }
   ],
   "claudeCode.disableLoginPrompt": true,
@@ -14,15 +18,18 @@
   "terminal.integrated.env.linux": {
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
     "ANTHROPIC_AUTH_TOKEN": "freecc",
-    "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+    "PATH": "${env:HOME}/.local/bin:${env:PATH}",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1"
   },
   "terminal.integrated.env.osx": {
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
     "ANTHROPIC_AUTH_TOKEN": "freecc",
-    "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+    "PATH": "${env:HOME}/.local/bin:${env:PATH}",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1"
   },
   "terminal.integrated.env.windows": {
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:8082",
-    "ANTHROPIC_AUTH_TOKEN": "freecc"
+    "ANTHROPIC_AUTH_TOKEN": "freecc",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1"
   }
 }

@@ -91,6 +91,8 @@ fi
 # Claude then runs in the folder you typed `fcc` in.
 export ANTHROPIC_BASE_URL="http://127.0.0.1:8082"
 unset ANTHROPIC_API_KEY
+# Makes /model list the gateway's real free models, not just Haiku/Sonnet/Opus/Fable/default.
+export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
 if [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
     token="${PROXY_AUTH_TOKEN:-}"
     if [ -z "$token" ] && [ -f .env ]; then
@@ -128,4 +130,15 @@ if [ "${1:-}" = "--fast" ]; then
     shift
 fi
 
-claude "$@"
+# Agents, slash commands (/parallel-build, /bughunt, ...), status line and deny rules for
+# every folder: fcc_home.py copies them to ~/.claude and prints a settings file for --settings.
+FCC_FLAGS=()
+if command -v python3 >/dev/null 2>&1; then
+    settings=$(python3 "$(dirname "$(readlink -f "$0")")/fcc_home.py" prepare 2>/dev/null | tail -n 1)
+    plugin="$(dirname "$(readlink -f "$0")")/fcc-pack/fcc-tools"
+    if [ -n "$settings" ] && [ -f "$settings" ]; then
+        FCC_FLAGS=(--settings "$settings")
+        [ -d "$plugin" ] && FCC_FLAGS+=(--plugin-dir "$plugin")
+    fi
+fi
+claude ${FCC_FLAGS[@]+"${FCC_FLAGS[@]}"} "$@"

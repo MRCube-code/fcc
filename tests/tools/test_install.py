@@ -267,7 +267,11 @@ def test_vscode_files_are_valid_and_match_the_script():
 
     settings = json.loads((ROOT / ".vscode" / "settings.json").read_text())
     names = {e["name"] for e in settings["claudeCode.environmentVariables"]}
-    assert names == {"ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN"}
+    assert names == {
+        "ANTHROPIC_BASE_URL",
+        "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY",
+    }
     assert settings["claudeCode.disableLoginPrompt"] is True
     assert settings["terminal.integrated.env.linux"]["ANTHROPIC_BASE_URL"].endswith(
         ":8082"

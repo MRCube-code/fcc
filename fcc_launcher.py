@@ -189,12 +189,26 @@ def claude_environment(env: dict[str, str]) -> dict[str, str]:
     result = dict(env)
     result["ANTHROPIC_BASE_URL"] = BASE_URL
     result.pop("ANTHROPIC_API_KEY", None)
+    # /model lists the gateway's real free models instead of the five defaults.
+    result["CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY"] = "1"
     if not result.get("ANTHROPIC_AUTH_TOKEN"):
         token = env.get("PROXY_AUTH_TOKEN") or dotenv_values(REPO / ".env").get(
             "PROXY_AUTH_TOKEN"
         )
         result["ANTHROPIC_AUTH_TOKEN"] = token or "freecc"
     return result
+
+
+def home_flags() -> list[str]:
+    """Load the fcc agents, commands, status line and deny rules in any folder."""
+    try:
+        import fcc_home
+
+        fcc_home.sync_items()
+        return fcc_home.claude_flags()
+    except Exception as error:
+        print(f"fcc: agents/commands not loaded: {error}", file=sys.stderr)
+        return []
 
 
 def has_api_key(env: dict[str, str]) -> bool:
@@ -271,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
             args = args[1:]
         assert claude is not None
         return subprocess.run(
-            [claude, *args], cwd=start_dir, env=claude_env, check=False
+            [claude, *home_flags(), *args], cwd=start_dir, env=claude_env, check=False
         ).returncode
     except KeyboardInterrupt:
         return 130
