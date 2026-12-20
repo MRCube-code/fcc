@@ -165,7 +165,7 @@ def start_gateway(env: dict[str, str]) -> subprocess.Popen:
         if process.poll() is not None:
             _stop(process)
             raise SystemExit(f"Gateway failed to start. Last log lines:\n{_log_tail()}")
-        time.sleep(0.5)
+        time.sleep(0.1)
     _stop(process)
     raise SystemExit(
         f"Gateway did not answer in {START_TIMEOUT_SECONDS}s. Last log lines:\n{_log_tail()}"

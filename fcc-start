@@ -52,12 +52,16 @@ export FCC_MANAGED_ENV
 PIDFILE="${XDG_CACHE_HOME:-$HOME/.cache}/fcc/gateway.pid"
 healthy() { curl -fs --max-time 3 http://127.0.0.1:8082/health >/dev/null 2>&1; }
 stop_gateway() {
+    stopped=0
     if [ -f "$PIDFILE" ]; then
-        kill "$(cat "$PIDFILE")" 2>/dev/null
+        kill "$(cat "$PIDFILE")" 2>/dev/null && stopped=1
         rm -f "$PIDFILE"
     fi
-    command -v pkill >/dev/null 2>&1 && pkill -f "uvicorn server:app" 2>/dev/null
-    sleep 1
+    if command -v pkill >/dev/null 2>&1 && pkill -f "uvicorn server:app" 2>/dev/null; then
+        stopped=1
+    fi
+    # only wait for the port to free up when something was actually stopped
+    if [ "$stopped" = 1 ]; then sleep 1; fi
 }
 
 STARTED=0
@@ -70,14 +74,14 @@ else
     STARTED=1
     trap 'kill "$SERVER_PID" 2>/dev/null; rm -f "$PIDFILE"' EXIT
     mkdir -p "$(dirname "$PIDFILE")" && echo "$SERVER_PID" >"$PIDFILE"
-    for _ in $(seq 1 60); do
+    for _ in $(seq 1 300); do
         healthy && break
         if ! kill -0 "$SERVER_PID" 2>/dev/null; then
             echo "Gateway failed to start. Last log lines:" >&2
             tail -n 20 server-now.log >&2
             exit 1
         fi
-        sleep 0.5
+        sleep 0.1
     done
     if ! healthy; then
         echo "Gateway did not answer in 30s. Last log lines:" >&2

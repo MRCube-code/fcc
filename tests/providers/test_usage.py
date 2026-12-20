@@ -70,3 +70,37 @@ def test_unreadable_file_is_ignored(tmp_path):
     tracker = UsageTracker()
     tracker.attach(path)
     assert tracker.snapshot({})["models"] == {}
+
+
+def test_saves_are_batched_and_flush_writes_the_rest(tmp_path, monkeypatch):
+    path = tmp_path / "usage.json"
+    tracker = UsageTracker()
+    tracker.attach(path)
+    tracker.record("groq/a", 1, 1)  # first one is written at once
+    writes = []
+    real = tracker.flush
+    monkeypatch.setattr(tracker, "flush", lambda: (writes.append(1), real())[1])
+    for _ in range(50):
+        tracker.record("groq/a", 1, 1)
+    assert writes == []  # inside the interval: no disk write per request
+    assert json.loads(path.read_text())["models"]["groq/a"]["requests"] == 1
+    tracker.flush()
+    assert json.loads(path.read_text())["models"]["groq/a"]["requests"] == 51
+
+
+def test_flush_is_atomic_and_leaves_no_temp_file(tmp_path):
+    path = tmp_path / "usage.json"
+    tracker = UsageTracker()
+    tracker.attach(path)
+    tracker.record("groq/a", 1, 1)
+    tracker.record("groq/a", 1, 1)
+    tracker.flush()
+    assert [p.name for p in tmp_path.iterdir()] == ["usage.json"]
+
+
+def test_flush_without_a_file_or_changes_does_nothing(tmp_path):
+    UsageTracker().flush()
+    tracker = UsageTracker()
+    tracker.attach(tmp_path / "u.json")
+    tracker.flush()
+    assert not (tmp_path / "u.json").exists()
