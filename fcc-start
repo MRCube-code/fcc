@@ -17,6 +17,14 @@ while :; do
     esac
 done
 
+ROOT="$(dirname "$(readlink -f "$0")")"
+# Local subcommands that need no Claude Code: fcc stats | models | paths | completion SHELL
+case "${1:-}" in
+    stats|models|paths|completion)
+        if command -v python3 >/dev/null 2>&1; then exec python3 "$ROOT/fcc_cli.py" "$@"; fi
+        echo "python3 is needed for 'fcc ${1}'." >&2; exit 1 ;;
+esac
+
 tools="uv curl"
 [ "$GATEWAY_ONLY" = 0 ] && tools="$tools claude"
 for tool in $tools; do
@@ -134,11 +142,17 @@ fi
 # every folder: fcc_home.py copies them to ~/.claude and prints a settings file for --settings.
 FCC_FLAGS=()
 if command -v python3 >/dev/null 2>&1; then
-    settings=$(python3 "$(dirname "$(readlink -f "$0")")/fcc_home.py" prepare 2>/dev/null | tail -n 1)
-    plugin="$(dirname "$(readlink -f "$0")")/fcc-pack/fcc-tools"
+    settings=$(python3 "$ROOT/fcc_home.py" prepare 2>/dev/null | tail -n 1)
+    plugin="$ROOT/fcc-pack/fcc-tools"
     if [ -n "$settings" ] && [ -f "$settings" ]; then
         FCC_FLAGS=(--settings "$settings")
         [ -d "$plugin" ] && FCC_FLAGS+=(--plugin-dir "$plugin")
     fi
 fi
+# fcc run PROMPT -> claude -p PROMPT; fcc resume / fcc continue -> claude --resume / --continue
+case "${1:-}" in
+    run) shift; set -- -p "$@" ;;
+    resume) shift; set -- --resume "$@" ;;
+    continue) shift; set -- --continue "$@" ;;
+esac
 claude ${FCC_FLAGS[@]+"${FCC_FLAGS[@]}"} "$@"

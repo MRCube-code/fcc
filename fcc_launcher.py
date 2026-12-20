@@ -23,6 +23,8 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+import fcc_cli
+
 REPO = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORT = 8082
@@ -239,6 +241,9 @@ def main(argv: list[str] | None = None) -> int:
         restart = restart or flag == "--restart"
         gateway_only = gateway_only or flag == "--gateway"
 
+    if args[:1] and args[0] in fcc_cli.LOCAL:
+        return fcc_cli.main(args)
+
     claude = shutil.which("claude")
     if not gateway_only and not claude:
         print(
@@ -285,7 +290,10 @@ def main(argv: list[str] | None = None) -> int:
             args = args[1:]
         assert claude is not None
         return subprocess.run(
-            [claude, *home_flags(), *args], cwd=start_dir, env=claude_env, check=False
+            [claude, *home_flags(), *fcc_cli.rewrite(args)],
+            cwd=start_dir,
+            env=claude_env,
+            check=False,
         ).returncode
     except KeyboardInterrupt:
         return 130
