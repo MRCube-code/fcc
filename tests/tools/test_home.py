@@ -92,3 +92,18 @@ def test_parallel_build_follows_the_protocol():
         "integration-reviewer",
     ):
         assert needle in text
+
+
+def test_marker_goes_after_the_frontmatter_even_without_a_body(tmp_path):
+    for text in (
+        "---\nname: x\n---\n",
+        "---\nname: x\n---",
+        "---\nname: x\n---\nbody\n",
+    ):
+        source = tmp_path / "a.md"
+        source.write_text(text)
+        out = home._render(source)
+        assert out.startswith("---\nname: x\n---\n")
+        assert out.index(home.MARKER) > out.rindex("---")
+    source.write_text("plain\n")
+    assert home._render(source).startswith(home.MARKER)

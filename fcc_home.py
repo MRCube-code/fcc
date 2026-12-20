@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -39,9 +40,11 @@ def _render(source: Path) -> str:
     text = source.read_text(encoding="utf-8").replace(
         "${CLAUDE_PLUGIN_ROOT}", PLUGIN.as_posix()
     )
-    head, sep, rest = text.partition("\n---\n")
-    if text.startswith("---\n") and sep:
-        return head + "\n---\n" + MARKER + "\n" + rest
+    match = re.match(r"---\r?\n.*?\r?\n---[ \t]*(\r?\n|$)", text, re.S)
+    if match:
+        end = match.end()
+        glue = "" if text[:end].endswith("\n") else "\n"
+        return text[:end] + glue + MARKER + "\n" + text[end:]
     return MARKER + "\n" + text
 
 
