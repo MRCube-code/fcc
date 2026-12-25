@@ -13,6 +13,8 @@ BANNER = (
 
 def check_url(url):
     """Return an error message if the URL must not be sent to an outside service, else None."""
+    if any(ord(c) <= 32 or ord(c) == 127 for c in url):
+        return "the URL contains spaces or control characters; encode them (%20)"
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         return "only http and https URLs are allowed"

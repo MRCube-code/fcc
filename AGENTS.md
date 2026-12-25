@@ -51,3 +51,41 @@
 ## TOOLS
 
 - Prefer built-in tools (grep, read_file, etc.) over manual workflows. Check tool availability before use.
+
+<!-- FREE-CLAUDE-CODE MULTI-AGENT PROTOCOL -->
+# Multi-agent development protocol
+
+You are the lead planner and integrator. The objective is faster, reliable delivery, not maximizing the number of agents or files.
+
+## When to parallelize
+- Handle small fixes and tightly coupled edits yourself.
+- For substantial work that can be separated cleanly, plan first and dispatch **at most three workers simultaneously**.
+- Use `frontend-builder` for UI, `backend-builder` for APIs/services, and `test-engineer` for independent tests. Only launch roles that are genuinely needed.
+- Use the `integration-reviewer` only after worker changes have been integrated.
+
+## Before spawning workers
+1. Inspect the current repository structure and existing implementation. Do not create folders or scaffolding before confirming they are needed.
+2. Check `git status --short` and confirm the default branch contains the intended baseline. Worktree agents start from the default branch, not necessarily the current session HEAD. If the repo is dirty or the baseline is on another branch, do not launch isolated workers; explain the required checkpoint/branch step and wait. Never commit, stash, reset, or discard user changes automatically.
+3. Produce concise acceptance criteria and define shared API/type contracts before coding begins.
+4. Give each worker a narrow task, relevant files, explicit exclusions, and a definition of done. Avoid overlapping file ownership.
+5. Dispatch independent Task calls in the same turn with `run_in_background: true`; then wait for all workers. The proxy now preserves this flag.
+
+## Integrating worktrees
+- Workers use isolated Git worktrees. Require each worker to commit its work and report its branch and commit SHA.
+- Inspect every worker diff before merging. Merge only commits for the current task; resolve conflicts in the lead's working tree.
+- Do not tell the user a worker's code is integrated until its commit is present in the current branch.
+
+## Final review
+- Once all worker work is integrated, run `integration-reviewer` against the complete shared working tree.
+- The reviewer checks cross-file wiring, imports, data contracts, behavior, tests, lint/typecheck/build, and fixes clear defects.
+- Re-run the relevant checks after fixes. Report actual results, not assumptions.
+
+## Speed and token discipline
+- Keep the first plan brief and worker prompts scoped. Do not paste the entire user prompt into every worker if a short task brief is enough.
+- Do not create speculative folders, duplicate components, unnecessary README files, placeholder files, or dependencies.
+- Prefer reusing current architecture and scripts. Avoid broad cleanup unrelated to the task.
+- Do not launch more than three workers at once. Parallel agents consume separate model requests and can hit provider limits; more agents are not automatically faster.
+- Never claim a model is free solely because it appears in `/v1/models`. Provider quotas, model availability, and billing rules still apply.
+
+Use `/parallel-build <task>` to explicitly start this workflow.
+<!-- FREE-CLAUDE-CODE MULTI-AGENT PROTOCOL -->

@@ -107,3 +107,13 @@ def test_marker_goes_after_the_frontmatter_even_without_a_body(tmp_path):
         assert out.index(home.MARKER) > out.rindex("---")
     source.write_text("plain\n")
     assert home._render(source).startswith(home.MARKER)
+
+
+def test_one_unwritable_item_does_not_stop_the_rest(tmp_path):
+    (tmp_path / "commands" / "verify.md").mkdir(
+        parents=True
+    )  # a directory where a file belongs
+    result = home.sync_items(tmp_path)
+    assert result["failed"] == ["commands/verify.md"]
+    assert (tmp_path / "commands" / "parallel-build.md").is_file()
+    assert (tmp_path / "agents" / "scout.md").is_file()

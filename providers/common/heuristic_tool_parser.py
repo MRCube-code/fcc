@@ -9,8 +9,7 @@ from loguru import logger
 # into `delta.content` (e.g. "<|tool_call_end|>"). These should never be shown to
 # end users, and they can disrupt downstream parsing if left in place.
 _CONTROL_TOKEN_RE = re.compile(r"<\|[^|>]{1,80}\|>")
-_CONTROL_TOKEN_START = "<|"
-_CONTROL_TOKEN_END = "|>"
+_CONTROL_TOKEN_TAIL_RE = re.compile(r"<(?:\|[^|>]{0,80}\|?)?$")
 
 
 class ParserState(Enum):
@@ -46,22 +45,21 @@ class HeuristicToolParser:
         # will be removed once the buffer contains the full token.
         return _CONTROL_TOKEN_RE.sub("", text)
 
-    def _split_incomplete_control_token_tail(self) -> str:
+    def _split_incomplete_control_token_tail(self) -> str | None:
         """
-        If the buffer ends with an incomplete "<|...|>" sentinel token, keep that
-        fragment in the buffer and return the safe-to-emit prefix.
+        If the buffer ends with an incomplete "<|...|>" sentinel token (or just a
+        "<" that may become one), keep that fragment in the buffer and return the
+        safe-to-emit prefix, which may be empty. Returns None when nothing is held.
 
         This prevents leaking raw sentinel fragments to the user when streaming.
         """
-        start = self._buffer.rfind(_CONTROL_TOKEN_START)
-        if start == -1:
-            return ""
-        end = self._buffer.find(_CONTROL_TOKEN_END, start)
-        if end != -1:
-            return ""
-
+        match = _CONTROL_TOKEN_TAIL_RE.search(self._buffer)
+        if match is None:
+            return None
+        start = match.start()
+        tail = self._buffer[start:]
         prefix = self._buffer[:start]
-        self._buffer = self._buffer[start:]
+        self._buffer = tail
         return prefix
 
     def feed(self, text: str) -> tuple[str, list[dict[str, Any]]]:
@@ -80,8 +78,10 @@ class HeuristicToolParser:
         while True:
             if self._state == ParserState.TEXT:
                 # Look for the trigger character
-                if "●" in self._buffer:
-                    idx = self._buffer.find("●")
+                tail = _CONTROL_TOKEN_TAIL_RE.search(self._buffer)
+                bullet = self._buffer.find("●")
+                if bullet != -1 and (tail is None or bullet < tail.start()):
+                    idx = bullet
                     filtered_output_parts.append(self._buffer[:idx])
                     self._buffer = self._buffer[idx:]
                     self._state = ParserState.MATCHING_FUNCTION
@@ -89,7 +89,7 @@ class HeuristicToolParser:
                     # Avoid emitting an incomplete "<|...|>" sentinel fragment if the
                     # token got split across streaming chunks.
                     safe_prefix = self._split_incomplete_control_token_tail()
-                    if safe_prefix:
+                    if safe_prefix is not None:
                         filtered_output_parts.append(safe_prefix)
                         break
 

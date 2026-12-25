@@ -5,6 +5,8 @@ Claude Code pipes a JSON description of the session to stdin; the usage numbers 
 from the gateway's /fcc/usage. If the gateway can't be reached the line still prints.
 """
 
+from __future__ import annotations
+
 import contextlib
 import json
 import os
@@ -92,10 +94,14 @@ def main() -> None:
         session = json.load(sys.stdin)
     except ValueError:
         session = {}
-    model = session.get("model") or {}
+    if not isinstance(session, dict):
+        session = {}
+    model = session.get("model")
+    model = model if isinstance(model, dict) else {}
     first = [model_label(model)]
-    context = session.get("context_window") or {}
-    if isinstance(context.get("used_percentage"), int | float):
+    context = session.get("context_window")
+    context = context if isinstance(context, dict) else {}
+    if isinstance(context.get("used_percentage"), (int, float)):
         first.append(f"ctx {context['used_percentage']:.0f}%")
     print(" · ".join(first))
 

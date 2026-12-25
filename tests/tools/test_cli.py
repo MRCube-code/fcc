@@ -136,3 +136,27 @@ def test_new_commands_exist_with_frontmatter():
     for name in ("review-changes", "init-agents", "handoff", "parallel-build"):
         text = (ROOT / "fcc-pack" / "fcc-tools" / "commands" / f"{name}.md").read_text()
         assert text.startswith("---\ndescription: ")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ('"my tok" # note', "my tok"),
+        ("abc # note", "abc"),
+        ("abc#notcomment", "abc#notcomment"),
+        ("'single'", "single"),
+        ("  plain  ", "plain"),
+        ('"unterminated', "unterminated"),
+        ("", ""),
+    ],
+)
+def test_env_value_reads_like_dotenv(raw, expected):
+    assert cli.env_value(raw) == expected
+
+
+def test_token_from_env_file_with_export_and_comment(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text('export PROXY_AUTH_TOKEN="s3cret" # mine\n')
+    monkeypatch.setattr(cli, "REPO", tmp_path)
+    for name in ("ANTHROPIC_AUTH_TOKEN", "PROXY_AUTH_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    assert cli.token() == "s3cret"

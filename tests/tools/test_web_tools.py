@@ -125,3 +125,15 @@ def test_search_reports_a_missing_package(capsys):
 def test_search_without_arguments_prints_usage(capsys):
     assert search.main(["search.py"]) == 2
     assert "Usage" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://93.184.216.34/a b",
+        "http://93.184.216.34/a\nb",
+        "http://93.184.216.34/\x00",
+    ],
+)
+def test_urls_with_spaces_or_control_characters_are_refused_not_a_crash(url):
+    assert "control characters" in webtools.check_url(url)

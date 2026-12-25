@@ -5,6 +5,8 @@
     fcc models [--json]       the model chain behind each tier (haiku/sonnet/opus/fable/default)
     fcc paths                 where fcc keeps its files (existence only, never contents)
     fcc completion SHELL      bash, zsh or powershell tab-completion script
+    fcc map [FOLDER] [--max-tokens N] [--detail FILE]   outline of a repo for small context windows
+    fcc checkpoint save|list|diff|restore               undo points for the working tree (git)
     fcc run PROMPT...         one-shot, non-interactive answer (claude -p)
     fcc resume / continue     reopen a previous Claude Code session
 
@@ -17,13 +19,15 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
 BASE_URL = "http://127.0.0.1:8082"
-LOCAL = ("stats", "models", "paths", "completion")
+LOCAL = ("stats", "models", "paths", "completion", "map", "checkpoint")
+SCRIPTS = {"map": "repomap.py", "checkpoint": "checkpoint.py"}
 REWRITES = {"run": ["-p"], "resume": ["--resume"], "continue": ["--continue"]}
 SUBCOMMANDS = (*LOCAL, *REWRITES)
 
@@ -43,6 +47,15 @@ def short(count: float) -> str:
     return str(int(count))
 
 
+def env_value(raw: str) -> str:
+    """The value of a .env line the way python-dotenv reads it: quotes and ` # comment` handled."""
+    raw = raw.strip()
+    if raw[:1] in ("'", '"'):
+        end = raw.find(raw[0], 1)
+        return raw[1:end] if end > 0 else raw[1:]
+    return re.split(r"\s+#", raw, maxsplit=1)[0].strip()
+
+
 def token() -> str:
     for name in ("ANTHROPIC_AUTH_TOKEN", "PROXY_AUTH_TOKEN"):
         value = os.environ.get(name, "").partition(":")[0]
@@ -50,9 +63,9 @@ def token() -> str:
             return value
     try:
         for line in (REPO / ".env").read_text(encoding="utf-8").splitlines():
-            match = re.match(r"\s*PROXY_AUTH_TOKEN\s*=\s*(.*)", line)
+            match = re.match(r"\s*(?:export\s+)?PROXY_AUTH_TOKEN\s*=\s*(.*)", line)
             if match:
-                value = match.group(1).strip().strip("\"'")
+                value = env_value(match.group(1))
                 if value:
                     return value
     except OSError:
@@ -180,6 +193,11 @@ def main(argv: list[str]) -> int:
             return 2
         print(script, end="")
         return 0
+    if command in SCRIPTS:
+        script = REPO / "fcc-pack" / "fcc-tools" / "scripts" / SCRIPTS[command]
+        return subprocess.run(
+            [sys.executable, str(script), *rest], check=False
+        ).returncode
     if command == "paths":
         print(paths())
         return 0
@@ -195,7 +213,9 @@ def main(argv: list[str]) -> int:
         else:
             print(render_stats(data) if command == "stats" else render_models(data))
         return 0
-    print("usage: fcc stats|models|paths|completion SHELL", file=sys.stderr)
+    print(
+        "usage: fcc stats|models|paths|map|checkpoint|completion SHELL", file=sys.stderr
+    )
     return 2
 
 

@@ -129,3 +129,9 @@ def test_no_browser_gives_install_hint(tmp_path, monkeypatch, capsys):
     code = shot.main(["shot.py", "http://localhost:3000"])
     assert code == 1
     assert "apt install chromium" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("wait", ["nan", "inf", "-5", "61"])
+def test_wait_must_be_a_sane_number(wait, capsys):
+    assert shot.main(["shot.py", "http://127.0.0.1:1", "--wait", wait]) == 1
+    assert "--wait must be between 0 and 60" in capsys.readouterr().out

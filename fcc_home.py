@@ -49,30 +49,42 @@ def _render(source: Path) -> str:
 
 
 def sync_items(target: Path | None = None) -> dict[str, list[str]]:
-    """Copy agents and commands. Returns {"written": [...], "kept": [...], "removed": [...]}."""
+    """Copy agents and commands. Returns {"written", "kept", "removed", "failed"} lists."""
     root = target or config_dir()
-    result: dict[str, list[str]] = {"written": [], "kept": [], "removed": []}
+    result: dict[str, list[str]] = {
+        "written": [],
+        "kept": [],
+        "removed": [],
+        "failed": [],
+    }
     for kind in KINDS:
         folder = root / kind
         wanted = {p.name: p for p in sorted((PLUGIN / kind).glob("*.md"))}
         folder.mkdir(parents=True, exist_ok=True)
         for name, source in wanted.items():
             dest = folder / name
-            if dest.exists() and MARKER not in dest.read_text(
-                encoding="utf-8", errors="ignore"
-            ):
-                result["kept"].append(f"{kind}/{name}")
-                continue
-            content = _render(source)
-            if not dest.exists() or dest.read_text(encoding="utf-8") != content:
-                dest.write_text(content, encoding="utf-8")
-            result["written"].append(f"{kind}/{name}")
+            label = f"{kind}/{name}"
+            try:
+                if dest.exists() and MARKER not in dest.read_text(
+                    encoding="utf-8", errors="ignore"
+                ):
+                    result["kept"].append(label)
+                    continue
+                content = _render(source)
+                if not dest.exists() or dest.read_text(encoding="utf-8") != content:
+                    dest.write_text(content, encoding="utf-8")
+                result["written"].append(label)
+            except OSError:
+                result["failed"].append(label)  # one bad file must not stop the rest
         for old in folder.glob("*.md"):
-            if old.name not in wanted and MARKER in old.read_text(
-                encoding="utf-8", errors="ignore"
-            ):
-                old.unlink()
-                result["removed"].append(f"{kind}/{old.name}")
+            try:
+                if old.name not in wanted and MARKER in old.read_text(
+                    encoding="utf-8", errors="ignore"
+                ):
+                    old.unlink()
+                    result["removed"].append(f"{kind}/{old.name}")
+            except OSError:
+                result["failed"].append(f"{kind}/{old.name}")
     return result
 
 
@@ -110,7 +122,9 @@ def main(argv: list[str]) -> int:
     action = argv[0] if argv else "prepare"
     if action == "prepare":
         try:
-            sync_items()
+            failed = sync_items()["failed"]
+            if failed:
+                print("fcc: could not update: " + ", ".join(failed), file=sys.stderr)
         except OSError as error:
             print(f"fcc: could not sync agents/commands: {error}", file=sys.stderr)
         print(write_settings())

@@ -20,7 +20,7 @@ done
 ROOT="$(dirname "$(readlink -f "$0")")"
 # Local subcommands that need no Claude Code: fcc stats | models | paths | completion SHELL
 case "${1:-}" in
-    stats|models|paths|completion)
+    stats|models|paths|completion|map|checkpoint)
         if command -v python3 >/dev/null 2>&1; then exec python3 "$ROOT/fcc_cli.py" "$@"; fi
         echo "python3 is needed for 'fcc ${1}'." >&2; exit 1 ;;
 esac

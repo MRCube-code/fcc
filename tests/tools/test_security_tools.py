@@ -249,3 +249,27 @@ def test_scripts_parse_on_python_39():
 
     for name in ("ctf_triage.py", "palette.py", "secaudit.py", "headers.py"):
         ast.parse((SCRIPTS / name).read_text(), feature_version=(3, 9))
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--scale", "0"],
+        ["--scale", "-1"],
+        ["--scale", "1"],
+        ["--scale", "9"],
+        ["--scale", "1.2", "--base", "0"],
+        ["--scale", "1.2", "--base", "-4"],
+        ["--hue", "nan"],
+        ["--hue", "inf"],
+        ["--hue", "720"],
+    ],
+)
+def test_palette_rejects_out_of_range_numbers(args, capsys):
+    assert palette.main(args) == 2
+    assert "out of range" in capsys.readouterr().err
+
+
+def test_triage_directory_is_an_error_with_no_blank_output(tmp_path, capsys):
+    assert ctf_triage.main([str(tmp_path)]) == 1
+    assert capsys.readouterr().out == ""

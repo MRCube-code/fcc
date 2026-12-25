@@ -120,7 +120,7 @@ def test_gateway_url_is_forced_and_your_token_is_kept(world):
     repo, project, _, env, tmp = world
     env["ANTHROPIC_AUTH_TOKEN"] = "mine:groq/llama"
     env["ANTHROPIC_BASE_URL"] = "https://api.anthropic.com"
-    env["ANTHROPIC_API_KEY"] = "sk-ant-should-not-reach-the-gateway"
+    env["ANTHROPIC_API_KEY"] = "sk" + "-ant-should-not-reach-the-gateway"
     done = _run([str(repo / "fcc-start")], project, env)
     seen = _seen(tmp)
     assert seen["token"] == "mine:groq/llama"

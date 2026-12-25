@@ -17,6 +17,7 @@ nothing. No shell is used: commands are split with shlex and run directly.
 Standard library only, Python 3.9+.
 """
 
+import importlib.util
 import json
 import os
 import shlex
@@ -76,6 +77,25 @@ def settings():
     return data if isinstance(data, dict) else {}
 
 
+def looks_like_pytest_project(root):
+    """pytest is configured, or the project has test_*.py files, at the top or in tests/."""
+    for name in ("pyproject.toml", "pytest.ini", "tox.ini", "setup.cfg"):
+        file = root / name
+        if file.is_file() and (
+            name == "pytest.ini"
+            or "pytest" in file.read_text(encoding="utf-8", errors="ignore")
+        ):
+            return True
+    if (root / "conftest.py").is_file():
+        return True
+    for folder in (root, root / "tests", root / "test"):
+        if folder.is_dir() and any(
+            True for pattern in ("test_*.py", "*_test.py") for _ in folder.glob(pattern)
+        ):
+            return True
+    return False
+
+
 def detect_command(root="."):
     """The test command as a list, or None when the project has no tests we recognise."""
     root = Path(root)
@@ -85,13 +105,16 @@ def detect_command(root="."):
         return shlex.split(custom)
     if isinstance(custom, list) and custom and all(isinstance(c, str) for c in custom):
         return custom
-    pyproject = root / "pyproject.toml"
-    if pyproject.is_file() and "pytest" in pyproject.read_text(
-        encoding="utf-8", errors="ignore"
-    ):
-        if shutil.which("uv"):
+    if looks_like_pytest_project(root):
+        pyproject = root / "pyproject.toml"
+        declared = pyproject.is_file() and "pytest" in pyproject.read_text(
+            encoding="utf-8", errors="ignore"
+        )
+        if declared and shutil.which("uv"):
             return ["uv", "run", "pytest", "-x", "-q"]
-        return [sys.executable, "-m", "pytest", "-x", "-q"]
+        if importlib.util.find_spec("pytest") is not None:
+            return [sys.executable, "-m", "pytest", "-x", "-q"]
+        return None  # pytest is not installed for this python: do not block on "No module"
     package = root / "package.json"
     if package.is_file():
         try:

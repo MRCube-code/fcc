@@ -225,7 +225,7 @@ def main(argv):
             status = 1
     if as_json:
         print(json.dumps(reports, indent=2))
-    else:
+    elif reports:
         print("\n\n".join(render(r) for r in reports))
     return status
 

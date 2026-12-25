@@ -140,7 +140,11 @@ class AnthropicToOpenAIConverter:
         after the tool messages; older ones stay a placeholder, because history is
         re-sent on every request and images are expensive.
         """
+        # Tool messages must directly follow the assistant message that made the calls
+        # (OpenAI-compatible APIs reject anything in between), so text that arrives in
+        # the same Anthropic user turn, such as a system reminder, goes after them.
         result: list[dict[str, Any]] = []
+        user_messages: list[dict[str, Any]] = []
         parts: list[dict[str, Any]] = []
         lifted: list[dict[str, Any]] = []
 
@@ -150,7 +154,7 @@ class AnthropicToOpenAIConverter:
                     content: Any = "\n".join(p["text"] for p in parts)
                 else:
                     content = list(parts)
-                result.append({"role": "user", "content": content})
+                user_messages.append({"role": "user", "content": content})
                 parts.clear()
 
         for block in content:
@@ -171,7 +175,6 @@ class AnthropicToOpenAIConverter:
                     {"type": "text", "text": text or "[document omitted: unsupported]"}
                 )
             elif block_type == "tool_result":
-                flush_parts()
                 tool_content = get_block_attr(block, "content", "")
                 if isinstance(tool_content, list):
                     # OpenAI tool messages are text-only: never inline base64 images.
@@ -200,6 +203,7 @@ class AnthropicToOpenAIConverter:
                 )
 
         flush_parts()
+        result.extend(user_messages)
         if lifted:
             result.append(
                 {

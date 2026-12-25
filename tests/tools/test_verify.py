@@ -180,3 +180,35 @@ def test_bad_flag_file_still_counts_as_on():
 def test_usage_for_unknown_action(capsys):
     assert verify.main(["verify.py", "nope"]) == 1
     assert "usage" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: Path("test_a.py").write_text("def test_a(): pass\n"),
+        lambda: (Path("tests").mkdir(), Path("tests/a_test.py").write_text("")),
+        lambda: Path("pytest.ini").write_text("[pytest]\n"),
+        lambda: Path("conftest.py").write_text(""),
+        lambda: Path("tox.ini").write_text("[pytest]\n"),
+    ],
+)
+def test_plain_pytest_projects_without_pyproject_are_detected(make, monkeypatch):
+    _on()
+    monkeypatch.setattr(verify.shutil, "which", lambda name: "/bin/uv")
+    make()
+    # no pyproject.toml: never `uv run`, always the current python
+    assert verify.detect_command() == [sys.executable, "-m", "pytest", "-x", "-q"]
+
+
+def test_no_command_when_pytest_is_not_installed(monkeypatch):
+    _on()
+    Path("test_a.py").write_text("")
+    monkeypatch.setattr(verify.importlib.util, "find_spec", lambda name: None)
+    assert verify.detect_command() is None
+
+
+def test_unrelated_python_files_are_not_a_test_suite():
+    _on()
+    Path("helper.py").write_text("")
+    Path("README.md").write_text("pytest is great\n")
+    assert verify.detect_command() is None

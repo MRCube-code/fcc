@@ -33,11 +33,15 @@ TOKEN_NAME = "GITHUB_PERSONAL_ACCESS_TOKEN"
 
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 BAD_NAMES = re.compile(
-    r"(^|/)(\.env(\.(?!(example|sample|template)$).*)?|id_rsa|id_ed25519|.*\.pem|.*\.key|secrets\.env|\.netrc)$"
+    r"(^|/)(\.env(\.(?!(example|sample|template)$).*)?|id_rsa|id_ed25519|id_ecdsa|id_dsa"
+    r"|.*\.pem|.*\.key|.*\.p12|.*\.pfx|.*\.keystore|secrets\.env|models\.env|\.netrc|\.npmrc"
+    r"|\.pypirc|\.htpasswd|credentials(\.json)?)$"
 )
 KEY_TEXT = re.compile(
     r"github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{30,}"
-    r"|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9]{32,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9_-]{32,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|nvapi-[A-Za-z0-9_-]{30,}|hf_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|xai-[A-Za-z0-9]{40,}|pplx-[A-Za-z0-9]{40,}|csk-[A-Za-z0-9]{40,}"
 )
 MAX_SCAN_BYTES = 1_000_000
 

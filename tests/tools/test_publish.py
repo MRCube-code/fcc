@@ -239,3 +239,38 @@ def test_real_secret_files_are_caught(name):
 @pytest.mark.parametrize("name", [".env.example", "api/.env.sample", ".env.template"])
 def test_env_templates_may_be_published(name):
     assert not publish.BAD_NAMES.search(name)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "sk-or-v1-" + "a1b2c3d4" * 8,
+        "nvapi-" + "a1B2" * 17,
+        "hf_" + "aBcD" * 9,
+        "AKIA" + "IOSFODNN7EXAMPLE",
+        "xoxb" + "-1234567890-abcdefghij",
+        "csk-" + "a1b2c3" * 8,
+        "xai-" + "a1b2c3d4" * 6,
+    ],
+)
+def test_scan_catches_the_free_providers_key_formats(tmp_path, key):
+    (tmp_path / "notes.txt").write_text(f"token: {key}\n")
+    assert publish.find_secrets(tmp_path, ["notes.txt"]) == [
+        ("notes.txt", "contains key-like text")
+    ]
+
+
+@pytest.mark.parametrize(
+    "name", ["models.env", ".npmrc", "credentials.json", ".pypirc", "a/id_ecdsa"]
+)
+def test_scan_blocks_more_secret_file_names(tmp_path, name):
+    assert publish.find_secrets(tmp_path, [name]) == [
+        (name, "looks like a secret file")
+    ]
+
+
+def test_scan_leaves_normal_text_alone(tmp_path):
+    (tmp_path / "a.md").write_text(
+        "Set GROQ_API_KEY=your_key_here and ask-for-help\nsk-learn\n"
+    )
+    assert publish.find_secrets(tmp_path, ["a.md"]) == []

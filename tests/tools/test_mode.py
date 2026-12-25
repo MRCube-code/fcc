@@ -154,3 +154,23 @@ def test_invalid_json_is_never_overwritten(mode, tmp_path):
     with pytest.raises(SystemExit):
         mode.main(["auto"])
     assert local.read_text() == "{not json"
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ({"permissions": "oops"}, '"permissions" is not an object'),
+        ({"permissions": {"allow": "Bash(ls)"}}, '"permissions.allow" is not a list'),
+        ({"permissions": {"deny": 5}}, '"permissions.deny" is not a list'),
+    ],
+)
+def test_malformed_permissions_stop_cleanly_and_change_nothing(
+    mode, tmp_path, body, message
+):
+    path = tmp_path / ".claude" / "settings.json"
+    path.write_text(json.dumps(body))
+    with pytest.raises(SystemExit) as stop:
+        mode.apply("easy")
+    assert message in str(stop.value)
+    assert json.loads(path.read_text()) == body
+    assert not (tmp_path / ".claude" / "settings.local.json").exists()

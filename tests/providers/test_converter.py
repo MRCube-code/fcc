@@ -143,10 +143,22 @@ def test_convert_user_message_mixed_text_and_tool_result():
     messages = [MockMessage("user", content)]
     result = AnthropicToOpenAIConverter.convert_messages(messages)
 
-    # Order is preserved: user text first, then tool result.
+    # Tool messages must directly follow the assistant tool_calls, so text goes after.
     assert len(result) == 2
-    assert result[0] == {"role": "user", "content": "Here is the result:"}
-    assert result[1] == {"role": "tool", "tool_call_id": "tool_789", "content": "42"}
+    assert result[0] == {"role": "tool", "tool_call_id": "tool_789", "content": "42"}
+    assert result[1] == {"role": "user", "content": "Here is the result:"}
+
+
+def test_text_between_tool_results_never_separates_them_from_the_tool_calls():
+    content = [
+        MockBlock(type="text", text="<system-reminder>x</system-reminder>"),
+        MockBlock(type="tool_result", tool_use_id="a", content="A"),
+        MockBlock(type="text", text="more"),
+        MockBlock(type="tool_result", tool_use_id="b", content="B"),
+    ]
+    result = AnthropicToOpenAIConverter.convert_messages([MockMessage("user", content)])
+    assert [m["role"] for m in result] == ["tool", "tool", "user"]
+    assert result[2]["content"] == "<system-reminder>x</system-reminder>\nmore"
 
 
 # --- Message Conversion Tests: Assistant ---
@@ -381,10 +393,10 @@ def test_convert_assistant_interleaved_order_preserved():
 
 
 def test_convert_user_message_text_before_tool_result_order():
-    """User message with text then tool_result should preserve order: user text first, then tool.
+    """Text in the same turn as tool results is emitted after the tool messages.
 
-    Bug: Current implementation emits tool_result immediately, then user text at end.
-    Anthropic order is typically: user says something, then provides tool results.
+    OpenAI-compatible APIs require tool messages to directly follow the assistant
+    message that made the tool calls; a user message in between is rejected.
     """
     content = [
         MockBlock(type="text", text="Please use this result:"),
@@ -394,11 +406,9 @@ def test_convert_user_message_text_before_tool_result_order():
     result = AnthropicToOpenAIConverter.convert_messages(messages)
 
     assert len(result) == 2
-    # Expected: user text first, then tool result
-    assert result[0]["role"] == "user"
-    assert result[0]["content"] == "Please use this result:"
-    assert result[1]["role"] == "tool"
-    assert result[1]["tool_call_id"] == "t1"
+    assert result[0]["role"] == "tool"
+    assert result[0]["tool_call_id"] == "t1"
+    assert result[1] == {"role": "user", "content": "Please use this result:"}
 
 
 def test_convert_multiple_tool_results():

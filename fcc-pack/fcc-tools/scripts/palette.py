@@ -14,6 +14,7 @@ Python 3.9 or newer, standard library only.
 
 import colorsys
 import json
+import math
 import re
 import sys
 
@@ -117,6 +118,14 @@ def css(result, scale=None):
     return "\n".join(lines)
 
 
+def number(text, name, low, high=None):
+    """A finite float strictly above `low` (and below `high`, if given), else ValueError."""
+    value = float(text)
+    if not math.isfinite(value) or value <= low or (high is not None and value >= high):
+        raise ValueError("{} is out of range: {}".format(name, text))
+    return value
+
+
 def option(args, name, default=None):
     if name in args:
         index = args.index(name)
@@ -143,7 +152,10 @@ def main(argv):
         ratio_text = option(args, "--scale")
         scale = None
         if ratio_text:
-            scale = type_scale(float(option(args, "--base", "16")), float(ratio_text))
+            scale = type_scale(
+                number(option(args, "--base", "16"), "--base", 0),
+                number(ratio_text, "--scale", 1, 4),
+            )
             if "--seed" not in args and "--hue" not in args:
                 print(json.dumps(scale) if "--json" in args else "\n".join(
                     "{:>5}  {}px".format(k, v) for k, v in scale.items()))
@@ -151,7 +163,7 @@ def main(argv):
         if "--seed" in args:
             seed = parse_hex(option(args, "--seed"))
         elif "--hue" in args:
-            seed = hsl(float(option(args, "--hue")) / 360, 0.62, 0.5)
+            seed = hsl(number(option(args, "--hue"), "--hue", -1, 361) / 360, 0.62, 0.5)
         else:
             raise ValueError("give --seed HEX or --hue DEGREES (or --check, or --scale)")
     except ValueError as error:

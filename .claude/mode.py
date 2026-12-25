@@ -172,6 +172,19 @@ def load(path: Path) -> dict:
     return data
 
 
+def section(data: dict, path: Path) -> dict:
+    """data["permissions"] as an object whose allow/ask/deny entries are lists, else stop."""
+    permissions = data.setdefault("permissions", {})
+    if not isinstance(permissions, dict):
+        raise SystemExit(f'{path}: "permissions" is not an object; nothing was changed')
+    for key in ("allow", "ask", "deny"):
+        if not isinstance(permissions.get(key, []), list):
+            raise SystemExit(
+                f'{path}: "permissions.{key}" is not a list; nothing was changed'
+            )
+    return permissions
+
+
 def save(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
@@ -194,7 +207,7 @@ def migrate(state: dict) -> dict:
     if state.get("migrated"):
         return state
     project = load(PROJECT)
-    permissions = project.setdefault("permissions", {})
+    permissions = section(project, PROJECT)
     known = set()
     for _, allow, ask, _ in LEVELS.values():
         known.update(allow, ask)
@@ -213,7 +226,7 @@ def apply(level: str) -> None:
     default_mode, allow, ask, _ = LEVELS[level]
     local = load(LOCAL)
     _backup(LOCAL, ".pre-mode")
-    permissions = local.setdefault("permissions", {})
+    permissions = section(local, LOCAL)
     old = state.get("owned", {})
     for key in ("allow", "ask"):
         kept = [r for r in permissions.get(key, []) if r not in old.get(key, [])]

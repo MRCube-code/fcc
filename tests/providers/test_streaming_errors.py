@@ -439,6 +439,19 @@ class TestToolCallStream:
         assert _stop_reason(text) == "tool_use"
 
     @pytest.mark.asyncio
+    async def test_text_parsed_tool_call_adds_no_filler_text_block(self):
+        text = await _stream_chunks(
+            [
+                _make_chunk(
+                    content="● <function=Read><parameter=file_path>a</parameter></function>"
+                ),
+                _make_chunk(finish_reason="stop"),
+            ]
+        )
+        assert '"type": "tool_use"' in text
+        assert '"type": "text"' not in text
+
+    @pytest.mark.asyncio
     async def test_plain_text_still_ends_with_end_turn(self):
         text = await _stream_chunks(
             [_make_chunk(content="Hi"), _make_chunk(finish_reason="stop")]

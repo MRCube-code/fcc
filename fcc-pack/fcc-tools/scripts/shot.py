@@ -14,6 +14,7 @@ Standard library only, Python 3.9+.
 """
 
 import argparse
+import math
 import os
 import shutil
 import subprocess
@@ -106,6 +107,9 @@ def main(argv):
     parser.add_argument("--wait", type=float, default=3.0)
     args = parser.parse_args(argv[1:])
 
+    if not math.isfinite(args.wait) or not 0 <= args.wait <= 60:
+        print("refused: --wait must be between 0 and 60 seconds")
+        return 1
     try:
         widths = [int(w) for w in args.widths.split(",") if w.strip()]
     except ValueError:

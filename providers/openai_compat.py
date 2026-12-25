@@ -533,7 +533,11 @@ class OpenAICompatibleProvider(BaseProvider):
                 yield event
             yield sse.emit_text_delta(leftover)
 
-        if sse.blocks.text_index == -1 and not sse.blocks.tool_states:
+        if (
+            sse.blocks.text_index == -1
+            and not sse.blocks.tool_states
+            and not text_tool_calls
+        ):
             for event in sse.ensure_text_block():
                 yield event
             yield sse.emit_text_delta(" ")
