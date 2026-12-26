@@ -327,3 +327,12 @@ def test_install_creates_zshrc_for_a_zsh_user_but_not_for_a_bash_user(world):
     assert (home / ".zshrc").read_text().count(
         'export PATH="$HOME/.local/bin:$PATH"'
     ) == 1
+
+
+def test_token_line_with_export_and_a_comment(world):
+    repo, project, _, env, tmp = world
+    shutil.copy(ROOT / "fcc_cli.py", repo / "fcc_cli.py")
+    (repo / ".env").write_text("export PROXY_AUTH_TOKEN=abc123 # my token\n")
+    done = _run([str(repo / "fcc-start")], project, env)
+    assert done.returncode == 0, done.stderr
+    assert _seen(tmp)["token"] == "abc123"

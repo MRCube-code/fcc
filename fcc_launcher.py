@@ -24,6 +24,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 import fcc_cli
+import fcc_update
 
 REPO = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
@@ -289,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             args = args[1:]
         assert claude is not None
+        fcc_update.notify()
         return subprocess.run(
             [claude, *home_flags(), *fcc_cli.rewrite(args)],
             cwd=start_dir,

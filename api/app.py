@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from loguru import logger
 
+import fcc_update
 from config.logging_config import configure_logging
 from config.settings import get_settings
 from providers.common.usage import USAGE
@@ -50,6 +51,7 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("Starting Claude Code Proxy...")
     USAGE.attach(settings.usage_file)
+    fcc_update.watch()  # looks every 12 hours, never installs by itself
 
     # Initialize messaging platform if configured
     messaging_platform = None

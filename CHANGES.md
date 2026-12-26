@@ -1,5 +1,13 @@
 # Changes since fcc-public-9
 
+## fcc-public-21
+- `/update` and `fcc update`: update in place from GitHub, with backups and `--undo`. fcc checks every 12 hours and only tells you.
+- `/model` rows showing `auto` / `Custom Sonnet model` are fixed for fcc sessions (leftover `ANTHROPIC_DEFAULT_*_MODEL=auto` from another tool).
+- Claude Code no longer assumes a 1M-token window for the four tier models.
+- Fixed: `PROXY_AUTH_TOKEN` with `export` or a trailing comment in `.env` broke `fcc-start`.
+- Fixed: a screenshot returned by a tool was token-counted as its base64 text.
+- Fixed: restarting could kill another project's `uvicorn server:app` on a different port.
+
 Everything below is in this version. Verified in the sandbox: ruff format and check, `tests/tools` (355 passed), parser and converter tests in an isolated harness. Not run here: `tests/api`, `ty check`, anything on a phone, Windows or macOS.
 
 ## Launcher and CLI

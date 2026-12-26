@@ -297,6 +297,7 @@ fcc models [--json]    # each tier's model chain: free or refused, keys, cooldow
 fcc paths              # where fcc keeps its files (existence only)
 fcc map [folder]       # outline of a repo (one line per file) sized for small free-model context windows
 fcc checkpoint save|list|diff|restore   # undo points for the working tree, git-based, never touches your branch
+fcc update             # newest version, no reinstall (also /update inside Claude Code)
 fcc completion bash    # also zsh, powershell: tab completion (eval "$(fcc completion bash)")
 ```
 
@@ -485,6 +486,26 @@ alias claude-kimi='ANTHROPIC_BASE_URL="http://localhost:8082" ANTHROPIC_AUTH_TOK
 - **Keepalive**: the stream carries an SSE `ping` every 15s, so Claude Code's idle watchdog never cuts off a slow model
 
 ---
+
+## Updating
+
+Type `/update` inside Claude Code, or run `fcc update`. Then reopen fcc (`fcc --restart`).
+
+- fcc checks GitHub every 12 hours and only **tells** you; nothing is installed until you ask.
+- Your keys, `.env` and settings are left alone. Every replaced file is backed up, and
+  `fcc update --undo` puts them back.
+- If you edited fcc's own files, the update stops and lists them; `--force` replaces them.
+- `fcc update --check` only checks. `FCC_UPDATE_CHECK=0` turns the automatic check off.
+- Updates run code from the repository in `FCC_UPDATE_REPO` (default `MRCube-code/fcc`),
+  so only use a repository you trust.
+- A copy from before the updater existed needs one last manual update (re-run `get.sh`
+  in a fresh folder, or unzip the new version over it).
+
+### `/model` shows `auto` instead of Opus, Sonnet, Haiku
+
+Another router left `ANTHROPIC_DEFAULT_*_MODEL=auto` in your shell or
+`~/.claude/settings.json`. `fcc` overrides it for its own sessions. For plain `claude` or the
+VS Code extension, delete those lines.
 
 ## Safety defaults
 

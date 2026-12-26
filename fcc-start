@@ -20,7 +20,7 @@ done
 ROOT="$(dirname "$(readlink -f "$0")")"
 # Local subcommands that need no Claude Code: fcc stats | models | paths | completion SHELL
 case "${1:-}" in
-    stats|models|paths|completion|map|checkpoint)
+    stats|models|paths|completion|map|checkpoint|update)
         if command -v python3 >/dev/null 2>&1; then exec python3 "$ROOT/fcc_cli.py" "$@"; fi
         echo "python3 is needed for 'fcc ${1}'." >&2; exit 1 ;;
 esac
@@ -57,7 +57,7 @@ stop_gateway() {
         kill "$(cat "$PIDFILE")" 2>/dev/null && stopped=1
         rm -f "$PIDFILE"
     fi
-    if command -v pkill >/dev/null 2>&1 && pkill -f "uvicorn server:app" 2>/dev/null; then
+    if command -v pkill >/dev/null 2>&1 && pkill -f "uvicorn server:app .*--port 8082" 2>/dev/null; then
         stopped=1
     fi
     # only wait for the port to free up when something was actually stopped
@@ -107,8 +107,11 @@ unset ANTHROPIC_API_KEY
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
 if [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
     token="${PROXY_AUTH_TOKEN:-}"
-    if [ -z "$token" ] && [ -f .env ]; then
-        token=$(sed -n 's/^PROXY_AUTH_TOKEN=//p' .env | tail -n 1 | tr -d "\"' ")
+    if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/fcc_cli.py" ]; then
+        # reads .env like the gateway does: quotes, `export`, trailing comments
+        token=$(PYTHONPATH="$ROOT" python3 -c 'import fcc_cli; print(fcc_cli.token())')
+    elif [ -z "$token" ] && [ -f "$ROOT/.env" ]; then
+        token=$(sed -n 's/^PROXY_AUTH_TOKEN=//p' "$ROOT/.env" | tail -n 1 | sed 's/[[:space:]]#.*//' | tr -d "\"' ")
     fi
     export ANTHROPIC_AUTH_TOKEN="${token:-freecc}"
     unset token
@@ -159,4 +162,6 @@ case "${1:-}" in
     resume) shift; set -- --resume "$@" ;;
     continue) shift; set -- --continue "$@" ;;
 esac
+# every 12 hours, look for a newer fcc in the background (FCC_UPDATE_CHECK=0 turns it off)
+if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/fcc_update.py" ]; then python3 "$ROOT/fcc_update.py" --notify; fi
 claude ${FCC_FLAGS[@]+"${FCC_FLAGS[@]}"} "$@"

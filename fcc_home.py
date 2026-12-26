@@ -21,6 +21,8 @@ import re
 import sys
 from pathlib import Path
 
+from fcc_cli import env_value
+
 REPO = Path(__file__).resolve().parent
 PLUGIN = REPO / "fcc-pack" / "fcc-tools"
 MARKER = "<!-- fcc-managed: copied from the fcc repo, edits are overwritten -->"
@@ -88,16 +90,89 @@ def sync_items(target: Path | None = None) -> dict[str, list[str]]:
     return result
 
 
+TIERS = ("OPUS", "FABLE", "SONNET", "HAIKU")
+
+
+def _read_env_file(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except Exception:  # unreadable or not UTF-8
+        return values
+    for line in lines:
+        match = re.match(r"\s*(?:export\s+)?(MODEL\w*)\s*=\s*(.*)", line)
+        if match:
+            values[match.group(1)] = env_value(match.group(2))
+    return values
+
+
+def configured_models() -> dict[str, str]:
+    """MODEL* values with the gateway's precedence: environment, models.env, .env."""
+    models_env = os.environ.get("FCC_MODELS_FILE") or Path.home().joinpath(
+        ".config", "fcc", "models.env"
+    )
+    values = _read_env_file(REPO / ".env")
+    values.update(_read_env_file(Path(models_env).expanduser()))
+    values.update({k: v for k, v in os.environ.items() if k.startswith("MODEL")})
+    return values
+
+
+def _user_settings() -> dict:
+    try:
+        data = json.loads((config_dir() / "settings.json").read_text(encoding="utf-8"))
+    except Exception:  # missing or not JSON
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _is_auto(value: object) -> bool:
+    """A leftover `auto` model name from another router: nothing here serves it."""
+    return isinstance(value, str) and value.lower().replace("[1m]", "") == "auto"
+
+
+def model_settings() -> dict:
+    """Keep /model's Opus/Fable/Sonnet/Haiku rows named and routed by fcc's tiers.
+
+    Claude Code renames those rows from ANTHROPIC_DEFAULT_*_MODEL, which another tool may
+    have left as `auto` in the user's settings or shell. --settings outranks both.
+    """
+    models = configured_models()
+    user = _user_settings()
+    user_env = user.get("env") if isinstance(user.get("env"), dict) else {}
+    env: dict[str, str] = {}
+    for tier in TIERS:
+        chain = models.get("MODEL_" + tier) or models.get("MODEL") or ""
+        first = chain.split(",")[0].strip()
+        name = f"ANTHROPIC_DEFAULT_{tier}_MODEL"
+        env[name] = "fcc-" + tier.lower()
+        env[name + "_NAME"] = tier.title()
+        env[name + "_DESCRIPTION"] = "fcc: " + (first.rsplit("/", 1)[-1] or "default")
+    # Free models have far smaller windows than the 1M Claude Code would assume.
+    for name, value in (
+        ("CLAUDE_CODE_DISABLE_1M_CONTEXT", "1"),
+        ("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "128000"),
+    ):
+        env[name] = str(os.environ.get(name) or user_env.get(name) or value)
+    for name in ("ANTHROPIC_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
+        if _is_auto(user_env.get(name)) or _is_auto(os.environ.get(name)):
+            env[name] = "sonnet"
+    settings: dict = {"env": env}
+    if _is_auto(user.get("model")):
+        settings["model"] = "sonnet"
+    return settings
+
+
 def runtime_settings() -> dict:
     status = REPO / ".claude" / "statusline.py"
     settings: dict = {
+        **model_settings(),
         "permissions": {
             "deny": [
                 "Read(~/.config/fcc/**)",
                 "Edit(~/.config/fcc/**)",
                 "Write(~/.config/fcc/**)",
             ]
-        }
+        },
     }
     if status.is_file():
         command = '"{}" "{}"'.format(sys.executable or "python3", status.as_posix())

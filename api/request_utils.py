@@ -14,6 +14,8 @@ ENCODER = tiktoken.get_encoding("cl100k_base")
 
 __all__ = ["get_token_count"]
 
+IMAGE_TOKENS = 765
+
 
 def get_token_count(
     messages: list,
@@ -74,7 +76,23 @@ def get_token_count(
                     if isinstance(content, str):
                         total_tokens += len(ENCODER.encode(content))
                     else:
-                        total_tokens += len(ENCODER.encode(json.dumps(content)))
+                        # a screenshot counts as an image, not as its base64 text
+                        images = (
+                            [
+                                b
+                                for b in content or []
+                                if get_block_attr(b, "type") == "image"
+                            ]
+                            if isinstance(content, list)
+                            else []
+                        )
+                        rest = (
+                            [b for b in content if get_block_attr(b, "type") != "image"]
+                            if images
+                            else content
+                        )
+                        total_tokens += len(ENCODER.encode(json.dumps(rest)))
+                        total_tokens += IMAGE_TOKENS * len(images)
                     total_tokens += len(ENCODER.encode(str(tool_use_id)))
                     total_tokens += 8
                 else:

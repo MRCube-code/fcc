@@ -14,6 +14,13 @@ ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT))
 import fcc_launcher as launcher  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def no_update_check(monkeypatch):
+    """Launching must not contact GitHub from a test."""
+    monkeypatch.setenv("FCC_UPDATE_CHECK", "0")
+
+
 spec = importlib.util.spec_from_file_location("fcc_install", ROOT / "install.py")
 assert spec is not None and spec.loader is not None
 installer = importlib.util.module_from_spec(spec)

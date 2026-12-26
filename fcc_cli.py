@@ -9,6 +9,7 @@
     fcc checkpoint save|list|diff|restore               undo points for the working tree (git)
     fcc run PROMPT...         one-shot, non-interactive answer (claude -p)
     fcc resume / continue     reopen a previous Claude Code session
+    fcc update [--check | --force | --undo]             update without reinstalling
 
 Idea borrowed from OpenCode (`stats`, `run`, `debug paths`) and Codex (`exec`, `resume`,
 `completion`); this is a fresh implementation. Standard library only; parses on Python 3.9+.
@@ -26,7 +27,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
 BASE_URL = "http://127.0.0.1:8082"
-LOCAL = ("stats", "models", "paths", "completion", "map", "checkpoint")
+LOCAL = ("stats", "models", "paths", "completion", "map", "checkpoint", "update")
 SCRIPTS = {"map": "repomap.py", "checkpoint": "checkpoint.py"}
 REWRITES = {"run": ["-p"], "resume": ["--resume"], "continue": ["--continue"]}
 SUBCOMMANDS = (*LOCAL, *REWRITES)
@@ -193,6 +194,10 @@ def main(argv: list[str]) -> int:
             return 2
         print(script, end="")
         return 0
+    if command == "update":
+        import fcc_update
+
+        return fcc_update.main(rest)
     if command in SCRIPTS:
         script = REPO / "fcc-pack" / "fcc-tools" / "scripts" / SCRIPTS[command]
         return subprocess.run(

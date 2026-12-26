@@ -89,6 +89,18 @@ def current_model_part(model_id: str, usage: dict) -> str | None:
     return f"{short(row['tokens_per_minute_left'])} tok/min left"
 
 
+def update_note() -> str:
+    """Says so when the last background check found a newer fcc."""
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sys.path.insert(0, root)
+        import fcc_update
+
+        return "update: /update" if fcc_update.load_state().get("available") else ""
+    except Exception:  # the status line must print either way
+        return ""
+
+
 def main() -> None:
     try:
         session = json.load(sys.stdin)
@@ -103,6 +115,9 @@ def main() -> None:
     context = context if isinstance(context, dict) else {}
     if isinstance(context.get("used_percentage"), (int, float)):
         first.append(f"ctx {context['used_percentage']:.0f}%")
+    note = update_note()
+    if note:
+        first.append(note)
     print(" · ".join(first))
 
     usage, stale = fetch_usage()

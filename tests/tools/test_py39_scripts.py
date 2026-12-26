@@ -12,6 +12,7 @@ SCRIPTS = [
     ROOT / ".claude" / "mode.py",
     ROOT / "fcc_home.py",
     ROOT / "fcc_cli.py",
+    ROOT / "fcc_update.py",
 ]
 UNION_ANNOTATION = re.compile(r"(->|:)\s*[A-Za-z_\[\], .]+\s\|\s[A-Za-z_]")
 ISINSTANCE_UNION = re.compile(r"isinstance\(.*\b\w+ \| \w+\)")
