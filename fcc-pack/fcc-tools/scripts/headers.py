@@ -65,7 +65,8 @@ def check(url, status, headers):
         add("high", "CORS: wildcard origin with credentials", "echo only trusted origins")
     for cookie in headers.get_all("Set-Cookie") or []:
         name = cookie.split("=", 1)[0].strip()
-        flags = cookie.lower()
+        # attributes only: a cookie named "secure_id" is not thereby Secure
+        flags = {part.split("=", 1)[0].strip().lower() for part in cookie.split(";")[1:]}
         if https and "secure" not in flags:
             add("med", "cookie {} lacks Secure".format(name), "add Secure")
         if "httponly" not in flags:

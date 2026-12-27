@@ -28,6 +28,8 @@ SECRET_PATTERNS = [
     ("AWS access key id", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("GitHub token", re.compile(r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b")),
     ("GitHub fine-grained token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{40,}\b")),
+    ("NVIDIA key", re.compile(r"\bnvapi-[A-Za-z0-9_-]{30,}")),
+    ("Hugging Face token", re.compile(r"\bhf_[A-Za-z0-9]{30,}\b")),
     ("Groq key", re.compile(r"\bgsk_[A-Za-z0-9]{30,}\b")),
     ("OpenAI-style key", re.compile(r"\bsk-[A-Za-z0-9_-]{30,}\b")),
     ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),

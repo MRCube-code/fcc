@@ -16,7 +16,7 @@ from starlette.types import Message, Send
 from config.free_models import is_chat_model, is_free_model
 from config.settings import MODEL_ID_PREFIX, VALID_PROVIDERS, Settings
 from providers.common import SSEBuilder, get_user_facing_error_message
-from providers.common.keys import split_keys
+from providers.common.keys import drop_keyless, split_keys
 from providers.common.usage import USAGE, Limit
 from providers.exceptions import APIError, InvalidRequestError, ProviderError
 from providers.logging_utils import build_request_summary, log_request_compact
@@ -302,9 +302,11 @@ async def create_message(
             request_data.resolved_provider_model,
             fallback="x-fcc-no-fallback" not in raw_request.headers,
         )
+        # A chain may name providers without a key: skip them, do not fail on them.
+        models, requested = drop_keyless(models, len(asked), settings)
         if settings.spread_load and not model_override:
-            models = spread_models(models, len(asked))
-        models = allowed_models(models, settings, requested=len(asked))
+            models = spread_models(models, requested)
+        models = allowed_models(models, settings, requested=requested)
         request_data.model = Settings.parse_model_name(models[0])
         if settings.free_models_only:
             # Client extra_body is merged over the request: it could swap the model.

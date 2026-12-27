@@ -53,7 +53,7 @@ def read_token(environ=None):
     path = Path(environ.get("FCC_SECRETS_FILE") or SECRETS_FILE).expanduser()
     if path.is_file():
         for line in path.read_text(encoding="utf-8").splitlines():
-            name, sep, value = line.strip().partition("=")
+            name, sep, value = line.strip().removeprefix("export ").lstrip().partition("=")
             if sep and name == TOKEN_NAME:
                 return value.strip().strip("'\"").split(",")[0].strip()
     return ""

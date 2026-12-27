@@ -89,13 +89,19 @@ def env_file_path(variable: str, default: str) -> Path:
     return Path(os.environ.get(variable) or default).expanduser()
 
 
+def _name_of(line: str) -> str:
+    """The variable a line sets; hand-edited lines may start with `export`."""
+    return line.strip().removeprefix("export ").lstrip().partition("=")[0]
+
+
 def read_env_file(path: Path) -> dict[str, str]:
     """NAME -> value for the simple NAME='value' lines these pages write."""
     values: dict[str, str] = {}
     if not path.is_file():
         return values
     for line in path.read_text(encoding="utf-8").splitlines():
-        name, sep, value = line.strip().partition("=")
+        name = _name_of(line)
+        _, sep, value = line.partition("=")
         if sep and name.isidentifier():
             values[name] = value.strip().strip("'\"")
     return values
@@ -117,7 +123,7 @@ def _lines_without(path: Path, name: str) -> list[str]:
     return [
         line
         for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip().partition("=")[0] != name
+        if _name_of(line) != name
     ]
 
 

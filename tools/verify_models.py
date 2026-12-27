@@ -20,6 +20,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from fcc_cli import token
+
 BASE_URL = os.environ.get("FCC_BASE_URL", "http://127.0.0.1:8082")
 DEFAULT_MODELS = [
     "open_router/recursive/flint-v1.1:free",
@@ -38,17 +41,6 @@ TOOL = {
 }
 
 
-def token():
-    if os.environ.get("PROXY_AUTH_TOKEN"):
-        return os.environ["PROXY_AUTH_TOKEN"]
-    env_file = Path(__file__).resolve().parent.parent / ".env"
-    if env_file.exists():
-        for line in env_file.read_text().splitlines():
-            if line.strip().startswith("PROXY_AUTH_TOKEN="):
-                return line.split("=", 1)[1].strip().strip("\"'") or "freecc"
-    return "freecc"
-
-
 def stream(model, messages, tools=None):
     """One streamed request -> (content blocks, stop_reason, first token s, total s)."""
     body = {
@@ -62,7 +54,12 @@ def stream(model, messages, tools=None):
     request = urllib.request.Request(
         f"{BASE_URL}/v1/messages",
         data=json.dumps(body).encode(),
-        headers={"content-type": "application/json", "x-api-key": token()},
+        headers={
+            "content-type": "application/json",
+            "x-api-key": token(),
+            # or a fallback model could answer and this one would "pass"
+            "x-fcc-no-fallback": "1",
+        },
     )
     start = time.monotonic()
     blocks, partial = {}, {}
@@ -140,6 +137,7 @@ def check_coding(model):
         **os.environ,
         "ANTHROPIC_BASE_URL": BASE_URL,
         "ANTHROPIC_AUTH_TOKEN": token(),
+        "ANTHROPIC_CUSTOM_HEADERS": "x-fcc-no-fallback: 1",
     }
     env.pop("ANTHROPIC_API_KEY", None)
     with tempfile.TemporaryDirectory() as directory:

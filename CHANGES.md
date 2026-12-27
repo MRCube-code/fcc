@@ -1,5 +1,23 @@
 # Changes since fcc-public-9
 
+## fcc-public-23
+- Fixed: `/checkpoint` restore did not bring back a tracked file that `.gitignore` also matched.
+- Fixed: restore listed new files with spaces or accented names in broken pieces.
+- Fixed: auto-verify blocked Claude when pytest found no tests, and did nothing after Claude moved into a subfolder.
+- Fixed: the design check passed an unreadable light theme when the file also had a dark theme.
+- Fixed: the header check treated a cookie named like `secure_id` as having the Secure flag.
+- Added: the security audit now finds NVIDIA and Hugging Face keys.
+- Fixed: the publish script missed a token written as `export NAME=...`.
+- Verified in the sandbox: each bug reproduced first; ruff format and check; `tests/tools` (381 passed). Not run: `tests/api`, `ty check`, anything on a phone.
+
+## fcc-public-22
+- Fixed: a chain that named a provider without a key (for example the default Gemini, OpenRouter, Groq chain with only a Groq key) failed with "GEMINI_API_KEY is not set" instead of using the model you do have a key for. A keyless fallback could also break a reply mid-stream.
+- Fixed: "Test all models" said a model sees images when it only wrote a word containing "red" (rendered, referred, colored). No text now shows as "?".
+- Fixed: `tools/verify_models.py` could pass a broken model because a fallback answered for it.
+- Fixed: `tools/probe_models.py` ignored a custom `PROXY_AUTH_TOKEN` from `.env`.
+- Fixed: `export NAME=...` lines in `secrets.env` showed as "not set" on the keys page and could not be removed there.
+- Verified in the sandbox: ruff format and check, `tests/tools` (373 passed). Not run: `tests/api`, `ty check`, a live gateway.
+
 ## fcc-public-21
 - `/update` and `fcc update`: update in place from GitHub, with backups and `--undo`. fcc checks every 12 hours and only tells you.
 - `/model` rows showing `auto` / `Custom Sonnet model` are fixed for fcc sessions (leftover `ANTHROPIC_DEFAULT_*_MODEL=auto` from another tool).

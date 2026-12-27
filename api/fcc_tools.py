@@ -14,6 +14,7 @@ import asyncio
 import base64
 import html
 import os
+import re
 import struct
 import sys
 import time
@@ -136,7 +137,8 @@ async def _ping(
 
 
 async def _sees_images(client: httpx.AsyncClient, token: str, model: str) -> str:
-    """ "yes" if the model names the colour of a test image, "no" if it cannot see it."""
+    """ "yes" if the model names the colour of a test image, "no" if it names something
+    else, "?" if it gave no text (a reasoning model can spend the whole budget)."""
     image = base64.b64encode(solid_png()).decode()
     try:
         response = await client.post(
@@ -148,7 +150,7 @@ async def _sees_images(client: httpx.AsyncClient, token: str, model: str) -> str
             },
             json={
                 "model": "claude-sonnet",
-                "max_tokens": 16,
+                "max_tokens": 256,
                 "stream": False,
                 "messages": [
                     {
@@ -177,7 +179,10 @@ async def _sees_images(client: httpx.AsyncClient, token: str, model: str) -> str
     except ValueError:
         return "error"
     text = " ".join(str(b.get("text", "")) for b in blocks if isinstance(b, dict))
-    return "yes" if _IMAGE_COLOUR in text.lower() else "no"
+    if not text.strip():
+        return "?"
+    # A whole word: "rendered", "referred" and "colored" do not mean it saw red.
+    return "yes" if re.search(rf"\b{_IMAGE_COLOUR}\b", text.lower()) else "no"
 
 
 async def check_models(

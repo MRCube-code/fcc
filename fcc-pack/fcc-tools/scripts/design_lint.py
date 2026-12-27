@@ -146,7 +146,28 @@ def check_text(name, text, config, is_tokens_file):
 def check_contrast(tokens_text, config):
     pairs = config.get("contrast") or []
     minimum = float(config.get("min_contrast", 4.5))
-    values = {name: value for name, value in TOKEN.findall(tokens_text)}
+    problems = []
+    for values in themes(tokens_text):
+        for problem in _check_pairs(values, pairs, minimum):
+            if problem not in problems:
+                problems.append(problem)
+    return problems
+
+
+def themes(tokens_text):
+    """The tokens of each theme: the first block, then every later block on top of it.
+
+    Reading the whole file at once would let a dark theme hide an unreadable light one.
+    """
+    text = BLOCK_COMMENT.sub("", tokens_text)
+    blocks = [dict(TOKEN.findall(body)) for body in re.findall(r"\{([^{}]*)\}", text)]
+    blocks = [block for block in blocks if block]
+    if not blocks:
+        return [dict(TOKEN.findall(text))]
+    return [blocks[0]] + [{**blocks[0], **block} for block in blocks[1:]]
+
+
+def _check_pairs(values, pairs, minimum):
     problems = []
     for pair in pairs:
         if not (isinstance(pair, list) and len(pair) == 2):

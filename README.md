@@ -743,7 +743,7 @@ Browse: [model.lmstudio.ai](https://model.lmstudio.ai)
 | `PROXY_AUTH_TOKEN`                  | Token clients must send as `ANTHROPIC_AUTH_TOKEN` (empty = no check)                            | `""`                                              |
 | `LOG_LEVEL`                         | `server.log` level; `DEBUG` also logs full request payloads (prompts, files)                    | `INFO`                                            |
 | `FREE_MODELS_ONLY`                  | Refuse models that may be billed (see Free-only mode)                                           | `true`                                            |
-| `AUTO_SWITCH`                       | When a model fails before output (rate limit, request too large, down), try the `MODEL` chain next. Also applies to a model picked in `/model` | `true` |
+| `AUTO_SWITCH`                       | When a model fails before output (rate limit, request too large, down), try the `MODEL` chain next. Also applies to a model picked in `/model`. Models whose provider has no key are skipped | `true` |
 | `MODEL_FABLE`                       | Group for Claude Code's Fable entry: the strongest, slowest models. Comma-separated chain, tried in order | falls back to `MODEL` |
 | `LEAN_PROVIDERS`                    | Providers whose requests are shrunk to fit a small tokens-per-minute limit (see Free-tier notes) | `groq` |
 | `OPENROUTER_DAILY_LIMIT`            | Requests per day OpenRouter allows your account (50 under 10 credits, 1000 above); shown by the status line and `/fcc/usage` | `50` |

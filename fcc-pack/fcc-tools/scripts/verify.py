@@ -231,6 +231,8 @@ def stop():
     code, output = run(command, TEST_TIMEOUT)
     if code is None:
         return 0  # could not run, or too slow: never trap the session
+    if code == 5 and any("pytest" in part for part in command):
+        code = 0  # pytest's "no tests collected": there is nothing to fix
     if code == 0:
         STAMP.parent.mkdir(parents=True, exist_ok=True)
         STAMP.write_text("ok")
@@ -289,6 +291,11 @@ def main(argv):
         return turn_off()
     if action == "status":
         return status()
+    if action in ("post", "stop"):
+        # A hook runs in Claude's current folder, which may be below the project.
+        project = os.environ.get("CLAUDE_PROJECT_DIR")
+        if project and os.path.isdir(project):
+            os.chdir(project)
     if action == "post":
         return post(hook_input())
     if action == "stop":

@@ -18,9 +18,13 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from fcc_cli import token as gateway_token
 
 BASE_URL = os.environ.get("FCC_BASE_URL", "http://127.0.0.1:8082")
-TOKEN = os.environ.get("ANTHROPIC_AUTH_TOKEN", "freecc")
+TOKEN = gateway_token()
 MODEL_ID_PREFIX = "claude-fcc/"
 
 _TOOL_NAMES = (

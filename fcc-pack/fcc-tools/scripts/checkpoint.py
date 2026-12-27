@@ -14,6 +14,7 @@ Aider's /undo, written from scratch. Python 3.9 or newer, standard library only.
 """
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,11 @@ def snapshot_tree(root):
     """Tree id of the working tree (tracked + untracked, minus ignored) via a throwaway index."""
     env, index = temp_env()
     try:
+        # Start from a copy of the real index, so a tracked file that .gitignore also
+        # matches is captured. copy2 keeps the time git uses to spot changed files.
+        real = os.path.join(root, git(["-C", root, "rev-parse", "--git-path", "index"]).strip())
+        if os.path.exists(real):
+            shutil.copy2(real, index)
         git(["-C", root, "add", "-A"], env=env)
         return git(["-C", root, "write-tree"], env=env).strip()
     finally:
@@ -105,7 +111,8 @@ def restore(root, name):
     finally:
         if os.path.exists(index):
             os.unlink(index)
-    added = git(["-C", root, "diff", "--name-only", "--diff-filter=A", PREFIX + target, PREFIX + backup]).split()
+    out = git(["-C", root, "diff", "--name-only", "-z", "--diff-filter=A", PREFIX + target, PREFIX + backup])
+    added = [name for name in out.split("\0") if name]
     return target, backup, added
 
 
