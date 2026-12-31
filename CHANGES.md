@@ -1,5 +1,9 @@
 # Changes since fcc-public-9
 
+## fcc-public-24
+- Changed: `fcc` now starts in lite mode with six core tools (Bash, Read, Edit, Write, Glob, Grep) and no MCP servers. Measured with Claude Code 2.1.358 and the plugin: about 13,900 to 4,800 tokens on the first request. `fcc --full` or `FCC_FULL=1` restores agents, `/parallel-build` and MCP tools.
+- Changed: Groq and other lean providers may answer with up to 3,000 tokens (was 1,500) when the request is small, so file writes are less often cut off. Not tested against the real Groq limit.
+
 ## fcc-public-23
 - Fixed: `/checkpoint` restore did not bring back a tracked file that `.gitignore` also matched.
 - Fixed: restore listed new files with spaces or accented names in broken pieces.

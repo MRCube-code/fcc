@@ -19,6 +19,7 @@ import fcc_launcher as launcher  # noqa: E402
 def no_update_check(monkeypatch):
     """Launching must not contact GitHub from a test."""
     monkeypatch.setenv("FCC_UPDATE_CHECK", "0")
+    monkeypatch.setenv("FCC_FULL", "1")  # most tests compare the exact claude arguments
 
 
 spec = importlib.util.spec_from_file_location("fcc_install", ROOT / "install.py")
@@ -216,6 +217,14 @@ def test_fast_sets_the_thinking_switches_and_is_not_passed_on(world):
     seen = world.seen()
     assert seen["nothinking"] == "1"
     assert seen["args"] == "-p hi"
+
+
+def test_lite_tools_are_the_default_and_full_is_not_passed_on(world, monkeypatch):
+    monkeypatch.delenv("FCC_FULL")
+    assert launcher.main(["-p", "hi"]) == 0
+    assert world.seen()["args"].startswith("--tools Bash,Read,")
+    assert launcher.main(["--full", "--fast", "-p", "hi"]) == 0
+    assert world.seen()["args"] == "-p hi"
 
 
 def test_mode_flag_is_consumed_even_without_a_mode_script(world):

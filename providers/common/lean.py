@@ -4,6 +4,7 @@ Claude Code's first request is about 12k tokens, mostly tool descriptions. Groq'
 plan allows 8k tokens a minute, so it answers 413 however short the prompt is.
 """
 
+import json
 import re
 from typing import Any
 
@@ -25,6 +26,10 @@ DROP_TOOLS = frozenset(
 MAX_DESCRIPTION_CHARS = 200
 MAX_SYSTEM_CHARS = 3000
 MAX_OUTPUT_TOKENS = 1500
+# A small request may ask for a longer answer: 1,500 tokens cuts a file write in half.
+ROOMY_OUTPUT_TOKENS = 3000
+# Input plus answer to stay under, below Groq's 8k tokens a minute.
+REQUEST_BUDGET_TOKENS = 7000
 # Tool results for lean providers: one result at most this long, older ones shorter.
 LEAN_TOOL_RESULT_CHARS = 6000
 OLD_TOOL_RESULT_CHARS = 1500
@@ -97,9 +102,11 @@ def shrink_body(body: dict[str, Any]) -> dict[str, Any]:
     slim["messages"] = [_slim_message(m) for m in body.get("messages", [])]
     if has_images(slim):  # one image costs thousands of tokens; lean limits are tiny
         slim = strip_images(slim)
+    spare = REQUEST_BUDGET_TOKENS - len(json.dumps(slim)) // 4
+    ceiling = max(MAX_OUTPUT_TOKENS, min(ROOMY_OUTPUT_TOKENS, spare))
     for key in ("max_tokens", "max_completion_tokens"):
         if slim.get(key):
-            slim[key] = min(slim[key], MAX_OUTPUT_TOKENS)
+            slim[key] = min(slim[key], ceiling)
     return slim
 
 

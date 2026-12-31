@@ -1,6 +1,10 @@
 import json
 
-from providers.common.lean import MAX_OUTPUT_TOKENS, shrink_body
+from providers.common.lean import (
+    MAX_OUTPUT_TOKENS,
+    ROOMY_OUTPUT_TOKENS,
+    shrink_body,
+)
 
 
 def _tool(name, description="Does a thing.\nLong usage notes " * 40):
@@ -61,7 +65,13 @@ def test_system_prompt_reminders_and_output_are_capped():
     slim = shrink_body(_body())
     assert len(slim["messages"][0]["content"]) == 3000
     assert slim["messages"][1]["content"] == "fix the bug"
-    assert slim["max_tokens"] == MAX_OUTPUT_TOKENS
+    assert slim["max_tokens"] == ROOMY_OUTPUT_TOKENS
+
+
+def test_a_large_request_keeps_the_short_answer_limit():
+    body = _body()
+    body["messages"][1]["content"] = "x" * 40000
+    assert shrink_body(body)["max_tokens"] == MAX_OUTPUT_TOKENS
 
 
 def test_message_that_is_only_a_reminder_is_not_emptied():

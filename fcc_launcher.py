@@ -219,6 +219,9 @@ def has_api_key(env: dict[str, str]) -> bool:
     return any(name.endswith("_API_KEY") and value for name, value in merged.items())
 
 
+LITE_NOTE = "Lite mode: 6 core tools, fewer tokens. For agents and MCP: fcc --full"
+
+
 def apply_mode(args: list[str], folder: Path) -> list[str]:
     """`--mode LEVEL` sets the permission level; otherwise "dangerous" drops back to normal."""
     script = folder / ".claude" / "mode.py"
@@ -282,17 +285,24 @@ def main(argv: list[str] | None = None) -> int:
         if not has_api_key(claude_env):
             print(NO_KEYS)
         args = apply_mode(args, start_dir)
-        if args[:1] == ["--fast"]:
+        full = env.get("FCC_FULL") == "1"
+        while args[:1] and args[0] in ("--fast", "--full"):
+            if args.pop(0) == "--full":
+                full = True
+                continue
             claude_env.update(
                 CLAUDE_CODE_DISABLE_THINKING="1",
                 MAX_THINKING_TOKENS="0",
                 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
             )
-            args = args[1:]
         assert claude is not None
         fcc_update.notify()
+        claude_args = fcc_cli.rewrite(args)
+        lite = fcc_cli.lite_flags(claude_args, full)
+        if lite:
+            print(LITE_NOTE)
         return subprocess.run(
-            [claude, *home_flags(), *fcc_cli.rewrite(args)],
+            [claude, *lite, *home_flags(), *claude_args],
             cwd=start_dir,
             env=claude_env,
             check=False,

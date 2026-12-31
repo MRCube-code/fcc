@@ -487,6 +487,10 @@ alias claude-kimi='ANTHROPIC_BASE_URL="http://localhost:8082" ANTHROPIC_AUTH_TOK
 
 ---
 
+## Lite mode (default)
+
+`fcc` gives the model six tools (Bash, Read, Edit, Write, Glob, Grep) and no MCP servers, so each request is much smaller and small models are less confused. Use `fcc --full` (or `FCC_FULL=1`) for agents, `/parallel-build`, web tools and MCP servers. The VS Code extension is not affected.
+
 ## Updating
 
 Type `/update` inside Claude Code, or run `fcc update`. Then reopen fcc (`fcc --restart`).

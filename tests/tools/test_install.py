@@ -70,6 +70,7 @@ def world(tmp_path):
         "FAKE_SEEN": str(tmp_path / "seen.txt"),
         "FAKE_UP": str(tmp_path / "gateway-up"),
         "XDG_CACHE_HOME": str(tmp_path / "cache"),
+        "FCC_FULL": "1",  # most tests compare the exact claude arguments
     }
     for name in (
         "ANTHROPIC_BASE_URL",
@@ -135,6 +136,16 @@ def test_fast_flag_sets_the_speed_options(world):
     seen = _seen(tmp)
     assert seen["nothinking"] == "1"
     assert seen["args"] == "-c"
+
+
+def test_fcc_start_sends_the_lite_tools_unless_full(world):
+    repo, project, _, env, tmp_path = world
+    env["FCC_FULL"] = "0"
+    _run([str(repo / "fcc-start"), "-p", "hi"], project, env)
+    seen = (tmp_path / "seen.txt").read_text()
+    assert "--tools Bash,Read,Edit,Write,Glob,Grep --strict-mcp-config" in seen
+    _run([str(repo / "fcc-start"), "--full", "-p", "hi"], project, env)
+    assert "--tools" not in (tmp_path / "seen.txt").read_text()
 
 
 def test_missing_tool_is_reported_before_anything_starts(world):

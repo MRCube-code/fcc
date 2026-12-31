@@ -139,11 +139,18 @@ fi
 
 # `fcc --fast` (after or without --mode): no thinking request, no background telemetry.
 # Opt-in and per run; the speed gain depends on the model and has not been measured.
-if [ "${1:-}" = "--fast" ]; then
-    export CLAUDE_CODE_DISABLE_THINKING=1 MAX_THINKING_TOKENS=0
-    export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+# `fcc --full` (or FCC_FULL=1): every tool, agent and MCP server. The default "lite" mode
+# sends only the core coding tools, which makes each request far smaller.
+FULL="${FCC_FULL:-0}"
+while [ "${1:-}" = "--fast" ] || [ "${1:-}" = "--full" ]; do
+    if [ "$1" = "--full" ]; then
+        FULL=1
+    else
+        export CLAUDE_CODE_DISABLE_THINKING=1 MAX_THINKING_TOKENS=0
+        export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+    fi
     shift
-fi
+done
 
 # Agents, slash commands (/parallel-build, /bughunt, ...), status line and deny rules for
 # every folder: fcc_home.py copies them to ~/.claude and prints a settings file for --settings.
@@ -164,4 +171,15 @@ case "${1:-}" in
 esac
 # every 12 hours, look for a newer fcc in the background (FCC_UPDATE_CHECK=0 turns it off)
 if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/fcc_update.py" ]; then python3 "$ROOT/fcc_update.py" --notify; fi
+# lite mode, same rule as fcc_cli.lite_flags
+LITE=1
+[ "$FULL" = 1 ] && LITE=0
+case "${1:-}" in mcp | plugin | doctor | update | config | auth | install) LITE=0 ;; esac
+for arg in "$@"; do
+    case "$arg" in --tools | --tools=*) LITE=0 ;; esac
+done
+if [ "$LITE" = 1 ]; then
+    echo "Lite mode: 6 core tools, fewer tokens. For agents and MCP: fcc --full"
+    FCC_FLAGS=(--tools "Bash,Read,Edit,Write,Glob,Grep" --strict-mcp-config ${FCC_FLAGS[@]+"${FCC_FLAGS[@]}"})
+fi
 claude ${FCC_FLAGS[@]+"${FCC_FLAGS[@]}"} "$@"

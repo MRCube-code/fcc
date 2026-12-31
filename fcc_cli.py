@@ -33,6 +33,22 @@ REWRITES = {"run": ["-p"], "resume": ["--resume"], "continue": ["--continue"]}
 SUBCOMMANDS = (*LOCAL, *REWRITES)
 
 
+# Claude Code's full tool list costs about 8,000 tokens on every request and confuses
+# small models. Lite mode (the default) keeps the tools needed to write code.
+LITE_TOOLS = "Bash,Read,Edit,Write,Glob,Grep"
+CLAUDE_SUBCOMMANDS = ("mcp", "plugin", "doctor", "update", "config", "auth", "install")
+
+
+def lite_flags(args: list[str], full: bool) -> list[str]:
+    """Flags that keep requests small; none when the full tool set is wanted."""
+    if full or (args[:1] and args[0] in CLAUDE_SUBCOMMANDS):
+        return []
+    if any(a == "--tools" or a.startswith("--tools=") for a in args):
+        return []
+    # --strict-mcp-config also ends the list, so --tools cannot swallow a typed prompt
+    return ["--tools", LITE_TOOLS, "--strict-mcp-config"]
+
+
 def rewrite(args: list[str]) -> list[str]:
     """`run x` -> `-p x`, `resume` -> `--resume`, `continue` -> `--continue`."""
     if args and args[0] in REWRITES:
